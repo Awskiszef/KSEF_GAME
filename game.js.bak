@@ -1,0 +1,2456 @@
+/* ========================================================================
+   KSeF — Symulator Biurokracji
+   Wstępna wersja gry (single-file silnik pulpitu Windows XP)
+   ======================================================================== */
+
+// ============ SPOTIFY CONFIG ============
+// Aby włączyć integrację Spotify, wklej swoje Client ID poniżej.
+// Instrukcja: zobacz MUSIC.md
+const SPOTIFY_CLIENT_ID = "d9d2ed27996c445e81499292b5db282b"; // <-- wklej tutaj swoje Client ID ze https://developer.spotify.com/dashboard
+// Dedykowana podstrona callback — musi być dodana jako Redirect URI
+// w Spotify Developer Dashboard: https://ksef.atlashc.pl/spotify-callback.html
+const SPOTIFY_REDIRECT_URI = window.location.origin + "/spotify-callback.html";
+const SPOTIFY_SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private";
+
+// ============ I18N ============
+let currentLang = localStorage.getItem("ksef_lang") || "pl";
+
+const LANG = {
+  pl: {
+    // Boot / Intro
+    intro_title: "KSeF — Symulator Biurokracji",
+    intro_subtitle: "Poniedziałek, 8:00 rano. Radom.",
+    intro_p1: "Jesteś <b>Januszem Kowalskim</b>, 47 lat. Masz jedno zadanie:",
+    intro_mission: "Wystawić <b>JEDNĄ</b> e-fakturę przez KSeF przed godziną <b>17:00</b>.",
+    intro_p2: "Żona już trzy razy dzwoniła. Syn chce Robuksy. ZUS czeka. Kawa stygnie.",
+    intro_warning: "Powodzenia.",
+    intro_start_btn: "Kliknij, żeby zacząć koszmar",
+    intro_lang_label: "Język / Language:",
+
+    // HUD
+    hud_title: "Nerwy Janusza",
+    hud_stress: "😰 Stres",
+    hud_patience: "🧘 Cierpl.",
+    hud_money: "💰 Kasa",
+    hud_time: "⏰ Czas",
+    hud_deadline: "⏳ Deadline",
+    quest_title: "📋 Lista Zadań Janusza",
+
+    // Desktop icon labels
+    ic_ksef: "KSeF 2.0",
+    ic_mojkomputer: "Mój komputer",
+    ic_mojedokumenty: "Moje dokumenty",
+    ic_poczta: "Outlok Ekspress",
+    ic_ie: "Internet Eksplorator",
+    ic_gg: "GaduGadu",
+    ic_winamp: "Winamp",
+    ic_kawa: "Ekspres do kawy",
+    ic_notatnik: "Notatnik",
+    ic_kalkulator: "Kalkulator",
+    ic_saper: "Saper",
+    ic_telefon: "Telefon",
+    ic_kosz: "Kosz",
+
+    // Start menu
+    start_user: "Janusz Kowalski",
+    start_mojedokumenty: "📁 Moje dokumenty",
+    start_mojkomputer: "💻 Mój komputer",
+    start_drukarki: "🖨️ Drukarki i faksy",
+    start_pomoc: "❓ Pomoc i obsługa techniczna",
+    start_szukaj: "🔎 Wyszukaj...",
+    start_uruchom: "▶️ Uruchom...",
+    start_logoff: "🔒 Wyloguj",
+    start_shutdown: "⏻ Wyłącz komputer",
+    start_lang: "🌐 Język / Language",
+
+    // Window titles
+    win_ksef: "KSeF - Krajowy System e-Faktur 2.0",
+    win_mojkomputer: "Mój komputer",
+    win_mojedokumenty: "Moje dokumenty",
+    win_poczta: "Outlok Ekspress",
+    win_ie: "Internet Eksplorator",
+    win_gg: "Gadu-Gadu 7.7",
+    win_winamp: "Winamp 5.66 - Disco Polo Edition",
+    win_notatnik: "Bez tytułu - Notatnik",
+    win_kalkulator: "Kalkulator",
+    win_saper: "Saper",
+    win_telefon: "Telefon - Połączenia",
+    win_kawa: "Automat z Kawą",
+    win_kosz: "Kosz",
+
+    // Common
+    btn_ok: "OK",
+    btn_cancel: "Anuluj",
+    btn_close: "Zamknij",
+    btn_send: "Wyślij",
+    btn_login: "Zaloguj",
+    btn_yes: "Tak",
+    btn_no: "Nie",
+    btn_restart: "Uruchom ponownie",
+
+    // BSOD
+    bsod_p1: "Wystąpił błąd i system Windows został wyłączony, aby zapobiec uszkodzeniu komputera.",
+    bsod_code: "KSEF_SYSTEM_OVERLOAD",
+    bsod_p2: "Jeśli widzisz ten ekran po raz pierwszy, uruchom ponownie komputer.",
+    bsod_tech: "Informacje techniczne:",
+    bsod_dump: "Rozpoczynam zrzut pamięci fizycznej...",
+  },
+  en: {
+    // Boot / Intro
+    intro_title: "KSeF — Bureaucracy Simulator",
+    intro_subtitle: "Monday, 8:00 AM. Radom, Poland.",
+    intro_p1: "You are <b>Janusz Kowalski</b>, 47 years old. You have one task:",
+    intro_mission: "Submit <b>ONE</b> e-invoice through KSeF before <b>5:00 PM</b>.",
+    intro_p2: "Your wife has called three times. Your son wants Robux. The Tax Office is waiting. Coffee is getting cold.",
+    intro_warning: "Good luck.",
+    intro_start_btn: "Click to start the nightmare",
+    intro_lang_label: "Język / Language:",
+
+    // HUD
+    hud_title: "Janusz's Nerves",
+    hud_stress: "😰 Stress",
+    hud_patience: "🧘 Patience",
+    hud_money: "💰 Cash",
+    hud_time: "⏰ Time",
+    hud_deadline: "⏳ Deadline",
+    quest_title: "📋 Janusz's To-Do List",
+
+    // Desktop icon labels
+    ic_ksef: "KSeF 2.0",
+    ic_mojkomputer: "My Computer",
+    ic_mojedokumenty: "My Documents",
+    ic_poczta: "Outlok Ekspress",
+    ic_ie: "Internet Eksplorer",
+    ic_gg: "GaduGadu",
+    ic_winamp: "Winamp",
+    ic_kawa: "Coffee Machine",
+    ic_notatnik: "Notepad",
+    ic_kalkulator: "Calculator",
+    ic_saper: "Minesweeper",
+    ic_telefon: "Phone",
+    ic_kosz: "Recycle Bin",
+
+    // Start menu
+    start_user: "Janusz Kowalski",
+    start_mojedokumenty: "📁 My Documents",
+    start_mojkomputer: "💻 My Computer",
+    start_drukarki: "🖨️ Printers and Faxes",
+    start_pomoc: "❓ Help and Support",
+    start_szukaj: "🔎 Search...",
+    start_uruchom: "▶️ Run...",
+    start_logoff: "🔒 Log Off",
+    start_shutdown: "⏻ Turn Off Computer",
+    start_lang: "🌐 Language / Język",
+
+    // Window titles
+    win_ksef: "KSeF - National e-Invoice System 2.0",
+    win_mojkomputer: "My Computer",
+    win_mojedokumenty: "My Documents",
+    win_poczta: "Outlok Ekspress",
+    win_ie: "Internet Eksplorer",
+    win_gg: "Gadu-Gadu 7.7",
+    win_winamp: "Winamp 5.66 - Disco Polo Edition",
+    win_notatnik: "Untitled - Notepad",
+    win_kalkulator: "Calculator",
+    win_saper: "Minesweeper",
+    win_telefon: "Phone - Calls",
+    win_kawa: "Coffee Vending Machine",
+    win_kosz: "Recycle Bin",
+
+    // Common
+    btn_ok: "OK",
+    btn_cancel: "Cancel",
+    btn_close: "Close",
+    btn_send: "Send",
+    btn_login: "Log In",
+    btn_yes: "Yes",
+    btn_no: "No",
+    btn_restart: "Restart",
+
+    // BSOD
+    bsod_p1: "A problem has been detected and Windows has been shut down to prevent damage to your computer.",
+    bsod_code: "KSEF_SYSTEM_OVERLOAD",
+    bsod_p2: "If this is the first time you've seen this Stop error screen, restart your computer.",
+    bsod_tech: "Technical information:",
+    bsod_dump: "Beginning dump of physical memory...",
+  },
+};
+
+function t(key) {
+  const dict = LANG[currentLang] || LANG.pl;
+  return dict[key] !== undefined ? dict[key] : (LANG.pl[key] !== undefined ? LANG.pl[key] : key);
+}
+// Inline helper dla długich zdań które nie warto wrzucać do LANG
+function L(pl, en) { return currentLang === "en" ? en : pl; }
+
+function setLanguage(lang) {
+  if (!LANG[lang]) { console.warn("[i18n] unknown lang:", lang); return; }
+  console.log("[i18n] switching to:", lang);
+  currentLang = lang;
+  localStorage.setItem("ksef_lang", lang);
+  applyStaticTranslations();
+  // Re-render dynamic UI if game is running (no silent swallow)
+  const desk = document.getElementById("desktop");
+  if (desk && !desk.classList.contains("hidden")) {
+    if (typeof renderDesktopIcons === "function") renderDesktopIcons();
+    if (typeof renderStartMenu === "function") renderStartMenu();
+    if (typeof renderQuests === "function") renderQuests();
+    if (typeof refreshHUD === "function") refreshHUD();
+    // Refresh open windows that have translatable content
+    try {
+      if (document.querySelector(".xp-window[data-id='ksef']")) { closeWindow("ksef"); openKsef(); }
+      if (document.querySelector(".xp-window[data-id='winamp']")) { closeWindow("winamp"); openWinamp(); }
+      if (document.querySelector(".xp-window[data-id='kawa']")) { closeWindow("kawa"); openKawa(); }
+      if (document.querySelector(".xp-window[data-id='gg']")) { closeWindow("gg"); openGG(); }
+      if (document.querySelector(".xp-window[data-id='poczta']")) { closeWindow("poczta"); openPoczta(); }
+      if (document.querySelector(".xp-window[data-id='kosz']")) { closeWindow("kosz"); openKosz(); }
+      if (document.querySelector(".xp-window[data-id='ie']")) { closeWindow("ie"); openIE(); }
+      if (document.querySelector(".xp-window[data-id='telefon']")) { closeWindow("telefon"); openTelefon(); }
+      if (document.querySelector(".xp-window[data-id='saper']")) { closeWindow("saper"); openSaper(); }
+      if (document.querySelector(".xp-window[data-id='kalkulator']")) { closeWindow("kalkulator"); openKalkulator(); }
+      if (document.querySelector(".xp-window[data-id='notatnik']")) { closeWindow("notatnik"); openNotatnik(); }
+      if (document.querySelector(".xp-window[data-id='eksplorator']")) {
+        closeWindow("eksplorator");
+        openEksplorator("mojkomputer");
+      }
+    } catch (e) { console.error("[i18n] window refresh failed:", e); }
+    if (typeof toast === "function") toast(L("🌐 Język: Polski","🌐 Language: English"), "good");
+  }
+}
+
+function applyStaticTranslations() {
+  // index.html elements
+  const map = {
+    "intro-title": "intro_title",
+    "intro-subtitle": "intro_subtitle",
+    "intro-p1": "intro_p1",
+    "intro-mission": "intro_mission",
+    "intro-p2": "intro_p2",
+    "intro-warning": "intro_warning",
+    "start-game-btn": "intro_start_btn",
+    "intro-lang-label": "intro_lang_label",
+    "hud-title": "hud_title",
+    "hud-stress-lbl": "hud_stress",
+    "hud-patience-lbl": "hud_patience",
+    "hud-money-lbl": "hud_money",
+    "hud-time-lbl": "hud_time",
+    "hud-deadline-lbl": "hud_deadline",
+    "quest-title": "quest_title",
+    "bsod-p1": "bsod_p1",
+    "bsod-code": "bsod_code",
+    "bsod-p2": "bsod_p2",
+    "bsod-tech": "bsod_tech",
+    "bsod-dump": "bsod_dump",
+    "bsod-restart": "btn_restart",
+    "start-username": "start_user",
+    "sm-mojedokumenty": "start_mojedokumenty",
+    "sm-mojkomputer": "start_mojkomputer",
+    "sm-drukarki": "start_drukarki",
+    "sm-pomoc": "start_pomoc",
+    "sm-szukaj": "start_szukaj",
+    "sm-uruchom": "start_uruchom",
+    "logoff-btn": "start_logoff",
+    "shutdown-btn": "start_shutdown",
+    "sm-lang": "start_lang",
+  };
+  for (const id in map) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = t(map[id]);
+  }
+  // Update <html lang>
+  document.documentElement.lang = currentLang;
+  // Update language toggle UI state
+  document.querySelectorAll("[data-lang-btn]").forEach(b => {
+    b.classList.toggle("active", b.dataset.langBtn === currentLang);
+  });
+}
+
+// ============ GAME STATE ============
+const state = {
+  stress: 20,
+  patience: 80,
+  money: 2400,
+  // Time in in-game minutes since 08:00
+  gameMinutes: 0,
+  tickRate: 3000,   // ms per in-game minute
+  startedAt: null,
+  running: false,
+  ksef: {
+    loginAttempts: 0,
+    loggedIn: false,
+    captchaTries: 0,
+    invoiceFilled: false,
+    invoiceSent: false,
+    expectedCaptcha: "",
+    sessionExpires: null,
+    invoiceAttempts: 0,
+    pzAttempts: 0,
+    sendAttempts: 0,
+  },
+  winamp: { playing: false, track: 0 },
+  events: { fired: new Set() },
+  gameOver: false,
+  // Window z-index stacker
+  zTop: 100,
+  clippyLast: 0,
+  coffeeCount: 0,
+  alcoholCount: 0,
+  quests: [],
+  achievements: new Set(),
+};
+
+const DEADLINE_MIN = 9 * 60; // 17:00 - 08:00 = 9h = 540 min
+
+// ============ UTILITIES ============
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function fmtTime(min) {
+  const h = 8 + Math.floor(min / 60);
+  const m = min % 60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+}
+function fmtMoney(v) { return `${v.toLocaleString("pl-PL")} zł`; }
+
+function adjust(key, delta) {
+  state[key] = Math.max(0, Math.min(100, state[key] + delta));
+  refreshHUD();
+  checkEndConditions();
+}
+function spend(v) { state.money -= v; refreshHUD(); checkEndConditions(); }
+function advanceTime(min) {
+  state.gameMinutes += min;
+  refreshHUD();
+  checkEndConditions();
+}
+
+function toast(msg, cls = "") {
+  const el = document.createElement("div");
+  el.className = `toast ${cls}`;
+  el.innerHTML = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function refreshHUD() {
+  $("#hud-time").textContent = fmtTime(state.gameMinutes);
+  $("#clock").textContent = fmtTime(state.gameMinutes);
+  $("#hud-stress").style.width = state.stress + "%";
+  $("#hud-patience").style.width = state.patience + "%";
+  $("#hud-money").textContent = fmtMoney(state.money);
+  const rem = Math.max(0, DEADLINE_MIN - state.gameMinutes);
+  const dl = $("#hud-deadline");
+  if (dl) dl.textContent = `${Math.floor(rem/60)}h ${String(rem%60).padStart(2,"0")}min`;
+}
+
+// ============ QUEST LOG ============
+const QUESTS = [
+  { id: "login",       textPl: "Zaloguj się do KSeF",       textEn: "Log in to KSeF" },
+  { id: "readmail",    textPl: "Sprawdź pocztę",            textEn: "Check your email" },
+  { id: "findnip",     textPl: "Znajdź NIP nabywcy",        textEn: "Find the buyer's Tax ID" },
+  { id: "fillinvoice", textPl: "Wypełnij dane faktury",     textEn: "Fill in invoice data" },
+  { id: "sendinvoice", textPl: "Wyślij fakturę do KSeF",    textEn: "Send invoice to KSeF" },
+  { id: "calmdown",    textPl: "Nie zwariuj do 17:00",      textEn: "Don't go insane by 5 PM" },
+];
+function questText(q) { return currentLang === "en" ? q.textEn : q.textPl; }
+function initQuests() {
+  state.quests = QUESTS.map(q => ({ ...q, done: false }));
+  renderQuests();
+}
+function questDone(id) {
+  const q = state.quests.find(x => x.id === id);
+  if (q && !q.done) {
+    q.done = true;
+    renderQuests();
+    toast(`✓ <b>${L("Zadanie wykonane","Quest complete")}:</b> ${questText(q)}`, "good");
+  }
+}
+function renderQuests() {
+  const root = $("#quest-list");
+  if (!root) return;
+  root.innerHTML = state.quests.map(q =>
+    `<div class="quest-item ${q.done?'done':''}">${questText(q)}</div>`
+  ).join("");
+}
+
+// ============ ACHIEVEMENTS ============
+const ACHIEVEMENTS = {
+  first_blood: { titlePl: "Pierwszy błąd",          titleEn: "First Blood",         descPl: "Otrzymałeś pierwszy błąd od KSeF",        descEn: "Got your first KSeF error" },
+  kawa_3:      { titlePl: "Kofeinowy Janusz",       titleEn: "Caffeinated Janusz",  descPl: "Wypiłeś 3 kawy",                          descEn: "Drank 3 coffees" },
+  alcoholic:   { titlePl: "Nietypowe rozwiązanie",  titleEn: "Unconventional Solution", descPl: "Napiłeś się w pracy",                    descEn: "Drank alcohol at work" },
+  drunkard:    { titlePl: "Pijaczyna",              titleEn: "Drunkard",            descPl: "Wypiłeś 5 piw — zasnąłeś przy biurku",    descEn: "Had 5 beers — fell asleep at the desk" },
+  lol:         { titlePl: "BSOD",                   titleEn: "BSOD",                descPl: "Zobaczyłeś Blue Screen of Death",         descEn: "Saw the Blue Screen of Death" },
+  scam:        { titlePl: "Naiwny Janusz",          titleEn: "Gullible Janusz",     descPl: "Kliknąłeś w 'wygraj iPhone'",            descEn: "Clicked on 'win an iPhone'" },
+  saper_boom:  { titlePl: "Saper amator",           titleEn: "Amateur Sapper",      descPl: "Trafiłeś na minę",                        descEn: "Hit a mine" },
+  disco:       { titlePl: "Disco Polo Fan",         titleEn: "Disco Polo Fan",      descPl: "Uruchomiłeś Winamp",                     descEn: "Started Winamp" },
+  speedlogin:  { titlePl: "Speedrun Logowania",     titleEn: "Login Speedrun",      descPl: "Zalogowałeś się przed 09:00",             descEn: "Logged in before 9 AM" },
+  zen:         { titlePl: "Zen Master",             titleEn: "Zen Master",          descPl: "Stres poniżej 10% przez dłuższą chwilę",   descEn: "Stress below 10% for a while" },
+  rage_quit:   { titlePl: "Rage Quit",              titleEn: "Rage Quit",           descPl: "Pękłeś psychicznie",                      descEn: "Mentally cracked" },
+  ksef_god:    { titlePl: "Mistrz KSeF",            titleEn: "KSeF Master",         descPl: "Wysłałeś fakturę przed 14:00",            descEn: "Sent the invoice before 2 PM" },
+  clicker:     { titlePl: "Paranoik",               titleEn: "Paranoid",            descPl: "Kliknąłeś Clippy'ego 5 razy",            descEn: "Clicked Clippy 5 times" },
+  phone_hell:  { titlePl: "Infolinia Życia",        titleEn: "Helpline of Doom",    descPl: "Zadzwoniłeś na infolinię",                descEn: "Called the helpline" },
+  mail_hoarder:{ titlePl: "Skrzynka pełna",         titleEn: "Inbox Zero",          descPl: "Otworzyłeś każdą wiadomość",                descEn: "Opened every email" },
+};
+function achTitle(a) { return currentLang === "en" ? a.titleEn : a.titlePl; }
+function achDesc(a) { return currentLang === "en" ? a.descEn : a.descPl; }
+function unlock(id) {
+  if (state.achievements.has(id)) return;
+  state.achievements.add(id);
+  const a = ACHIEVEMENTS[id];
+  if (!a) return;
+  const el = document.createElement("div");
+  el.className = "toast achievement-toast";
+  el.innerHTML = `<div class="ach-title">🏆 ${L("Osiągnięcie odblokowane!","Achievement unlocked!")}</div><div class="ach-name">${achTitle(a)} — ${achDesc(a)}</div>`;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
+// ============ GENERIC POPUP DIALOG ============
+function showPopup({ title, icon = "ℹ", iconEmoji = "ℹ️", body, buttons, cls = "" }) {
+  const pop = document.createElement("div");
+  pop.className = `popup-dialog ${cls}`;
+  pop.style.left = (window.innerWidth/2 - 200 + rand(-60,60)) + "px";
+  pop.style.top  = (window.innerHeight/2 - 100 + rand(-40,40)) + "px";
+  pop.style.zIndex = ++state.zTop;
+  pop.innerHTML = `
+    <div class="title-bar">
+      <span class="title-bar-text">${title}</span>
+      <div class="title-bar-controls"><button class="tb-btn close">✕</button></div>
+    </div>
+    <div class="popup-content">
+      <div class="popup-icon">${iconEmoji}</div>
+      <div class="popup-text">${body}</div>
+    </div>
+    <div class="popup-buttons"></div>
+  `;
+  const btnRow = $(".popup-buttons", pop);
+  (buttons || [{label:"OK"}]).forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = "xp-button" + (b.primary?" primary":"");
+    btn.textContent = b.label;
+    btn.addEventListener("click", () => { pop.remove(); b.onClick && b.onClick(); });
+    btnRow.appendChild(btn);
+  });
+  $(".tb-btn.close", pop).addEventListener("click", () => pop.remove());
+
+  // Drag
+  const tb = $(".title-bar", pop);
+  let dragging = false, offX = 0, offY = 0;
+  tb.addEventListener("mousedown", e => {
+    dragging = true;
+    const r = pop.getBoundingClientRect();
+    offX = e.clientX - r.left; offY = e.clientY - r.top;
+    pop.style.zIndex = ++state.zTop;
+  });
+  document.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    pop.style.left = Math.max(0, e.clientX - offX) + "px";
+    pop.style.top = Math.max(0, e.clientY - offY) + "px";
+  });
+  document.addEventListener("mouseup", () => dragging = false);
+
+  document.body.appendChild(pop);
+  return pop;
+}
+
+// ============ ENDINGS ============
+function checkEndConditions() {
+  if (state.gameOver) return;
+  if (state.stress >= 100) return ending("rage", L("Stres osiągnął 100%. Janusz wyciągnął komputer z okna. Koniec.","Stress hit 100%. Janusz threw the computer out the window. The end."));
+  if (state.patience <= 0) return ending("rage", L("Cierpliwość zeszła do 0%. Janusz pojechał do Niemiec. Trwale.","Patience dropped to 0%. Janusz left for Germany. Permanently."));
+  if (state.money < 0) return ending("broke", L("Skończyła się kasa. Komornik puka do drzwi.","Out of cash. The bailiff is knocking."));
+  if (state.gameMinutes >= DEADLINE_MIN && !state.ksef.invoiceSent)
+    return ending("late", L("Godzina 17:00. KSeF zamknięty. Faktury nie wysłałeś. Urząd Skarbowy już się cieszy.","5:00 PM. KSeF closed. You didn't send the invoice. The Tax Office is rejoicing."));
+}
+
+function ending(type, reason) {
+  state.gameOver = true;
+  state.running = false;
+  // Wycisz wszelką muzykę przy zakończeniu (BSOD też = śmierć dźwięku)
+  stopAllAudio();
+  if (type === "bsod") {
+    unlock("lol");
+    $("#bsod-reason").textContent = "*** " + reason;
+    $("#bsod").classList.remove("hidden");
+    return;
+  }
+  if (type === "rage") unlock("rage_quit");
+  const overlay = document.createElement("div");
+  overlay.className = "win-overlay";
+  const titles = currentLang === "en" ? {
+    rage: "😡 Rage Quit",
+    late: "⏰ Too Late",
+    broke: "💸 Bankrupt",
+    success: "🎉 Success!",
+    zen:  "🧘 Zen",
+  } : {
+    rage: "😡 Rage Quit",
+    late: "⏰ Za późno",
+    broke: "💸 Bankructwo",
+    success: "🎉 Sukces!",
+    zen:  "🧘 Zen",
+  };
+  overlay.innerHTML = `
+    <div class="win-box">
+      <h1>${titles[type] || L("Koniec gry","Game Over")}</h1>
+      <p>${reason}</p>
+      <p style="color:#666;font-size:11px">${L("Czas gry","Play time")}: ${fmtTime(state.gameMinutes)} &middot;
+      ${L("Stres","Stress")}: ${Math.round(state.stress)}% &middot; ${L("Cierpliwość","Patience")}: ${Math.round(state.patience)}%</p>
+      <button class="xp-button primary" onclick="location.reload()">${L("Zagraj jeszcze raz","Play again")}</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+// ============ WINDOW SYSTEM ============
+const openWindows = new Map(); // id -> {el, taskbarEl, title}
+
+function createWindow({ id, title, icon = "📄", width = 480, height = 360, body = "", bodyClass = "", onClose }) {
+  if (openWindows.has(id)) { focusWindow(id); return openWindows.get(id).el; }
+
+  const container = $("#windows-container");
+  const win = document.createElement("div");
+  win.className = "xp-window";
+  win.dataset.id = id;
+  win.style.width = width + "px";
+  win.style.height = height + "px";
+  win.style.left = (60 + rand(0, 80)) + "px";
+  win.style.top  = (40 + rand(0, 60)) + "px";
+  win.style.zIndex = ++state.zTop;
+
+  win.innerHTML = `
+    <div class="title-bar">
+      <span class="title-bar-icon">${icon}</span>
+      <span class="title-bar-text">${title}</span>
+      <div class="title-bar-controls">
+        <button class="tb-btn" data-act="min">_</button>
+        <button class="tb-btn" data-act="max">□</button>
+        <button class="tb-btn close" data-act="close">✕</button>
+      </div>
+    </div>
+    <div class="window-body ${bodyClass}">${body}</div>
+  `;
+  container.appendChild(win);
+
+  // Drag
+  const titleBar = $(".title-bar", win);
+  let dragging = false, offX = 0, offY = 0;
+  titleBar.addEventListener("mousedown", e => {
+    if (e.target.closest(".tb-btn")) return;
+    dragging = true;
+    const rect = win.getBoundingClientRect();
+    offX = e.clientX - rect.left;
+    offY = e.clientY - rect.top;
+    focusWindow(id);
+    e.preventDefault();
+  });
+  document.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    win.style.left = Math.max(0, e.clientX - offX) + "px";
+    win.style.top  = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - offY)) + "px";
+  });
+  document.addEventListener("mouseup", () => dragging = false);
+
+  // Buttons
+  $$(".tb-btn", win).forEach(btn => {
+    btn.addEventListener("click", () => {
+      const act = btn.dataset.act;
+      if (act === "close") closeWindow(id, onClose);
+      else if (act === "min") { win.style.display = "none"; updateTaskbarItem(id, false); }
+      else if (act === "max") toggleMax(win);
+    });
+  });
+
+  win.addEventListener("mousedown", () => focusWindow(id));
+
+  // Taskbar
+  const tb = document.createElement("div");
+  tb.className = "taskbar-item active";
+  tb.dataset.id = id;
+  tb.innerHTML = `<span>${icon}</span><span>${title}</span>`;
+  tb.addEventListener("click", () => {
+    if (win.style.display === "none") { win.style.display = "flex"; focusWindow(id); }
+    else if (win.style.zIndex == state.zTop) { win.style.display = "none"; updateTaskbarItem(id, false); }
+    else focusWindow(id);
+  });
+  $("#taskbar-items").appendChild(tb);
+
+  openWindows.set(id, { el: win, taskbarEl: tb, title });
+  focusWindow(id);
+  return win;
+}
+
+function toggleMax(win) {
+  if (win.dataset.maxed === "1") {
+    win.style.left = win.dataset.px; win.style.top = win.dataset.py;
+    win.style.width = win.dataset.pw; win.style.height = win.dataset.ph;
+    win.dataset.maxed = "0";
+  } else {
+    win.dataset.px = win.style.left; win.dataset.py = win.style.top;
+    win.dataset.pw = win.style.width; win.dataset.ph = win.style.height;
+    win.style.left = "0"; win.style.top = "0";
+    win.style.width = "100%"; win.style.height = "calc(100% - 30px)";
+    win.dataset.maxed = "1";
+  }
+}
+
+function focusWindow(id) {
+  const w = openWindows.get(id);
+  if (!w) return;
+  w.el.style.display = "flex";
+  w.el.style.zIndex = ++state.zTop;
+  openWindows.forEach((ww, i) => {
+    ww.el.classList.toggle("inactive", i !== id);
+    ww.taskbarEl.classList.toggle("active", i === id);
+  });
+}
+
+function updateTaskbarItem(id, active) {
+  const w = openWindows.get(id);
+  if (w) w.taskbarEl.classList.toggle("active", active);
+}
+
+function closeWindow(id, onClose) {
+  const w = openWindows.get(id);
+  if (!w) return;
+  w.el.remove();
+  w.taskbarEl.remove();
+  openWindows.delete(id);
+  if (onClose) onClose();
+}
+
+// ============ DESKTOP ICONS ============
+const DESKTOP_ICONS = [
+  { id: "ksef",       labelKey: "ic_ksef",          icon: "🏛️",  app: "ksef" },
+  { id: "mojkomputer",labelKey: "ic_mojkomputer",   icon: "💻",  app: "mojkomputer" },
+  { id: "mojedokumenty", labelKey: "ic_mojedokumenty", icon: "📁",  app: "mojedokumenty" },
+  { id: "poczta",     labelKey: "ic_poczta",        icon: "📧",  app: "poczta" },
+  { id: "ie",         labelKey: "ic_ie",            icon: "🌐",  app: "ie" },
+  { id: "gg",         labelKey: "ic_gg",            icon: "☀️",  app: "gg" },
+  { id: "winamp",     labelKey: "ic_winamp",        icon: "🎵",  app: "winamp" },
+  // --- kolumna 2 (od góry) ---
+  { id: "kawa",       labelKey: "ic_kawa",          icon: "☕",  app: "kawa" },
+  { id: "notatnik",   labelKey: "ic_notatnik",      icon: "📝",  app: "notatnik" },
+  { id: "kalkulator", labelKey: "ic_kalkulator",    icon: "🧮",  app: "kalkulator" },
+  { id: "saper",      labelKey: "ic_saper",         icon: "💣",  app: "saper" },
+  { id: "telefon",    labelKey: "ic_telefon",       icon: "📞",  app: "telefon" },
+  { id: "kosz",       labelKey: "ic_kosz",          icon: "🗑️",  app: "kosz" },
+];
+
+function renderDesktopIcons() {
+  const root = $("#desktop-icons");
+  root.innerHTML = "";
+  DESKTOP_ICONS.forEach(ic => {
+    const el = document.createElement("div");
+    el.className = "desktop-icon";
+    el.innerHTML = `<span class="icon-img">${ic.icon}</span><span class="icon-label">${t(ic.labelKey)}</span>`;
+    el.addEventListener("dblclick", () => openApp(ic.app));
+    el.addEventListener("click", e => {
+      $$(".desktop-icon").forEach(x => x.classList.remove("selected"));
+      el.classList.add("selected");
+      e.stopPropagation();
+    });
+    root.appendChild(el);
+  });
+}
+
+// ============ START MENU ============
+function renderStartMenu() {
+  const root = $("#start-programs");
+  root.innerHTML = "";
+  DESKTOP_ICONS.forEach(ic => {
+    const el = document.createElement("div");
+    el.className = "start-item";
+    el.innerHTML = `<span style="font-size:18px">${ic.icon}</span> ${t(ic.labelKey)}`;
+    el.addEventListener("click", () => { closeStartMenu(); openApp(ic.app); });
+    root.appendChild(el);
+  });
+}
+function openStartMenu() { $("#start-menu").classList.remove("hidden"); $("#start-btn").classList.add("active"); }
+function closeStartMenu() { $("#start-menu").classList.add("hidden"); $("#start-btn").classList.remove("active"); }
+
+// ============ APP DISPATCHER ============
+function openApp(name) {
+  switch (name) {
+    case "ksef": return openKsef();
+    case "notatnik": return openNotatnik();
+    case "kalkulator": return openKalkulator();
+    case "ie": return openIE();
+    case "poczta": return openPoczta();
+    case "gg": return openGG();
+    case "winamp": return openWinamp();
+    case "saper": return openSaper();
+    case "telefon": return openTelefon();
+    case "kawa": return openKawa();
+    case "kosz": return openKosz();
+    case "mojkomputer":
+    case "mojedokumenty": return openEksplorator(name);
+    default: toast(L("Aplikacja niedostępna.","Application unavailable."));
+  }
+}
+
+// ============ KSeF APP (MAIN QUEST) ============
+function openKsef() {
+  const id = "ksef";
+  const w = createWindow({
+    id, title: t("win_ksef"), icon: "🏛️",
+    width: 560, height: 480,
+    body: `<div class="ksef-app" id="ksef-root"></div>`
+  });
+  renderKsefScreen();
+}
+
+function renderKsefScreen() {
+  const root = $("#ksef-root");
+  if (!root) return;
+  if (!state.ksef.loggedIn) return renderKsefLogin();
+  if (!state.ksef.invoiceSent) return renderKsefInvoice();
+  renderKsefSuccess();
+}
+
+function renderKsefLogin() {
+  const root = $("#ksef-root");
+  root.innerHTML = `
+    <div class="ksef-header">
+      🏛️ KSeF Portal
+      <small>${L("Krajowy System e-Faktur | Ministerstwo Finansów", "National e-Invoice System | Ministry of Finance")}</small>
+    </div>
+    <div class="ksef-content">
+      <div id="ksef-err"></div>
+      <p style="text-align:center;font-size:13px;margin:6px 0"><b>${L("KRAJOWY SYSTEM e-FAKTUR", "NATIONAL e-INVOICE SYSTEM")}</b></p>
+      <p style="text-align:center;color:#666;font-size:11px">${L("Ministerstwo Finansów", "Ministry of Finance")}</p>
+      <p style="text-align:center;margin:16px 0"><b>${L("Wybierz metodę logowania:", "Choose login method:")}</b></p>
+      <div class="ksef-login-methods">
+        <button class="ksef-btn-pz" id="login-pz">${L("Zaloguj przez Profil Zaufany", "Log in with Trusted Profile")}</button>
+        <button class="ksef-btn-token" id="login-token">${L("Zaloguj przez Token / Certyfikat", "Log in with Token / Certificate")}</button>
+      </div>
+      <p style="text-align:center;font-size:10px;color:#666;margin-top:20px">
+        © ${L("Ministerstwo Finansów 2026 | Status systemu:", "Ministry of Finance 2026 | System status:")} <b style="color:#d58">${L("CZĘŚCIOWO SPRAWNY", "PARTIALLY OPERATIONAL")}</b>
+      </p>
+    </div>
+  `;
+  $("#login-pz").addEventListener("click", () => {
+    state.ksef.pzAttempts++;
+    advanceTime(2);
+    const attempt = state.ksef.pzAttempts;
+    if (attempt === 1) {
+      runKsefLoadingSteps([
+        { text: L("Łączenie z pz.gov.pl", "Connecting to pz.gov.pl"), ms: 1500, fail: false },
+        { text: L("Przekierowanie do ePUAP", "Redirecting to ePUAP"), ms: 1200, fail: false },
+        { text: L("Weryfikacja tożsamości", "Identity verification"), ms: 1800, fail: true },
+      ], () => {
+        adjust("stress", +15); adjust("patience", -8);
+        unlock("first_blood");
+        showKsefError(L(
+          "BŁĄD 429: Za dużo prób logowania!<br>System KSeF jest przeciążony. Ruch 8x większy niż planowano.<br>Profil Zaufany tymczasowo niedostępny z powodu ataku DDoS z 17 krajów.<br><br>Spróbuj ponownie za 24 godziny (lub od razu, jak chcesz).",
+          "ERROR 429: Too many login attempts!<br>KSeF system overloaded. Traffic 8x higher than planned.<br>Trusted Profile temporarily unavailable due to DDoS attack from 17 countries.<br><br>Try again in 24 hours (or right now, your call)."
+        ));
+        clippySay(L("Hmm... 429? DDoS z 17 krajów? No to klasyka. Spróbuj jeszcze raz, czasem pomaga.", "Hmm... 429? DDoS from 17 countries? Classic. Try again, sometimes it helps."));
+      });
+    } else if (attempt === 2) {
+      runKsefLoadingSteps([
+        { text: L("Łączenie z pz.gov.pl", "Connecting to pz.gov.pl"), ms: 1200, fail: false },
+        { text: L("Przekierowanie do ePUAP", "Redirecting to ePUAP"), ms: 1500, fail: false },
+        { text: L("Weryfikacja tożsamości", "Identity verification"), ms: 1800, fail: false },
+        { text: L("Sprawdzanie certyfikatu obywatela", "Checking citizen certificate"), ms: 2000, fail: true },
+      ], () => {
+        adjust("stress", +12); adjust("patience", -5);
+        showKsefError(L(
+          "BŁĄD 503: Usługa chwilowo niedostępna.<br>'Twoje życie zaufane jest, ale serwer chwilowo nie jest.'<br><br>Spróbuj ponownie za chwilę.",
+          "ERROR 503: Service temporarily unavailable.<br>'Your life is trusted, but the server is temporarily not.'<br><br>Try again in a moment."
+        ));
+        clippySay(L("Do trzech razy sztuka, Janusz. Bez stresu.", "Third time's the charm, Janusz. No stress."));
+      });
+    } else {
+      runKsefLoadingSteps([
+        { text: L("Łączenie z pz.gov.pl", "Connecting to pz.gov.pl"), ms: 1000, fail: false },
+        { text: L("Przekierowanie do ePUAP", "Redirecting to ePUAP"), ms: 1200, fail: false },
+        { text: L("Weryfikacja tożsamości", "Identity verification"), ms: 1500, fail: false },
+        { text: L("Sprawdzanie certyfikatu obywatela", "Checking citizen certificate"), ms: 1500, fail: false },
+        { text: L("Logowanie do portalu KSeF", "Logging in to KSeF portal"), ms: 1200, fail: false },
+      ], () => {
+        state.ksef.loggedIn = true;
+        adjust("stress", -8); adjust("patience", +5);
+        questDone("login");
+        if (state.gameMinutes < 60) unlock("speedlogin");
+        toast(L("✓ Zalogowano przez Profil Zaufany.", "✓ Logged in with Trusted Profile."), "good");
+        clippySay(L("Zalogowałeś się! Teraz tylko... tę fakturę. Co może pójść nie tak.", "You're logged in! Now just... that invoice. What could go wrong."));
+        advanceTime(3);
+        setTimeout(renderKsefScreen, 1200);
+      });
+    }
+  });
+  $("#login-token").addEventListener("click", renderKsefTokenLogin);
+}
+
+function runKsefLoadingSteps(steps, onDone) {
+  const err = $("#ksef-err");
+  err.innerHTML = `<div class="ksef-steps" id="ksef-steps-box"></div>
+    <div class="progress-bar"><div class="progress-bar-fill" id="ksef-pbar" style="width:0%"></div>
+    <div class="progress-bar-label" id="ksef-pbar-label">0%</div></div>`;
+  const box = $("#ksef-steps-box");
+  let idx = 0, totalTime = steps.reduce((a,s)=>a+s.ms,0), elapsed = 0;
+  function nextStep() {
+    if (idx >= steps.length) { onDone && onDone(); return; }
+    const s = steps[idx];
+    const line = document.createElement("div");
+    line.className = "step wait";
+    line.textContent = `⏳ ${s.text}...`;
+    box.appendChild(line);
+    setTimeout(() => {
+      line.className = "step " + (s.fail ? "fail" : "ok");
+      line.textContent = (s.fail?"✗ ":"✓ ") + s.text + (s.fail?" FAIL":" OK");
+      elapsed += s.ms;
+      const pct = Math.round(elapsed/totalTime*100);
+      $("#ksef-pbar").style.width = pct + "%";
+      $("#ksef-pbar-label").textContent = pct + "%";
+      idx++;
+      if (s.fail) { onDone && onDone(); return; }
+      nextStep();
+    }, s.ms);
+  }
+  nextStep();
+}
+
+function renderKsefTokenLogin() {
+  const root = $("#ksef-root");
+  const chars = "ABCDEFGHKMNPRSTUWX23456789";
+  state.ksef.expectedCaptcha = Array.from({length:6}, () => pick(chars.split(""))).join("");
+  root.innerHTML = `
+    <div class="ksef-header">🏛️ ${L("KSeF — Logowanie przez Token", "KSeF — Token Login")}<small>${L("Metoda: Certyfikat kwalifikowany", "Method: Qualified certificate")}</small></div>
+    <div class="ksef-content">
+      <div id="ksef-err"></div>
+      <div class="ksef-field"><label>${L("NIP:", "Tax ID:")}</label><input type="text" id="ksef-nip" value="7771234567" maxlength="10" /></div>
+      <div class="ksef-field"><label>${L("Hasło jednorazowe (token z USB):", "One-time password (USB token):")}</label><input type="password" id="ksef-pwd" placeholder="••••••••" /></div>
+      <div class="ksef-field">
+        <label>${L("Wpisz kod z obrazka:", "Enter code from image:")}</label>
+        <div class="ksef-captcha">${state.ksef.expectedCaptcha}</div>
+        <input type="text" id="ksef-captcha" maxlength="6" />
+      </div>
+      <button class="xp-button primary" id="ksef-login-btn">${t("btn_login")}</button>
+      <button class="xp-button" id="ksef-back">← ${L("Inna metoda", "Different method")}</button>
+    </div>`;
+  $("#ksef-login-btn").addEventListener("click", doKsefLogin);
+  $("#ksef-back").addEventListener("click", renderKsefLogin);
+}
+
+function showKsefError(msg) {
+  const err = $("#ksef-err");
+  if (err) err.innerHTML = `<div class="ksef-error">⚠ ${msg}</div>`;
+}
+function showKsefOk(msg) {
+  const err = $("#ksef-err");
+  if (err) err.innerHTML = `<div class="ksef-ok">✓ ${msg}</div>`;
+}
+
+function doKsefLogin() {
+  const nip = $("#ksef-nip").value.trim();
+  const pwd = $("#ksef-pwd").value.trim();
+  const cap = $("#ksef-captcha").value.trim().toUpperCase();
+
+  state.ksef.loginAttempts++;
+  advanceTime(2);
+
+  if (!pwd) { adjust("patience", -3); return showKsefError(L("Pole hasło nie może być puste. (Błąd: ERR_NULL_PWD_17B)", "Password field cannot be empty. (Error: ERR_NULL_PWD_17B)")); }
+  if (cap !== state.ksef.expectedCaptcha) {
+    adjust("stress", +8); adjust("patience", -6);
+    renderKsefTokenLogin();
+    showKsefError(L("Nieprawidłowy kod z obrazka. Wygenerowano nowy.", "Wrong captcha code. New one generated."));
+    return;
+  }
+
+  // Scripted failures on early attempts
+  if (state.ksef.loginAttempts === 1) {
+    adjust("stress", +10);
+    showKsefError(L("Błąd autoryzacji. System przeciążony. Spróbuj ponownie za chwilę. (ERR_503_OVERLOAD)", "Authorization error. System overloaded. Try again in a moment. (ERR_503_OVERLOAD)"));
+    clippySay(L("Wygląda na to, że próbujesz zalogować się do KSeF. Powodzenia! 😏", "Looks like you're trying to log in to KSeF. Good luck! 😏"));
+    return;
+  }
+  if (state.ksef.loginAttempts === 2) {
+    adjust("stress", +12); adjust("patience", -8);
+    simulateLoading("ksef-err", L("Weryfikacja certyfikatu", "Certificate verification"), () => {
+      showKsefError(L("Certyfikat podpisu kwalifikowanego wygasł o 03:47. Prosimy zalogować się ponownie za 15 sekund.", "Qualified signature certificate expired at 03:47. Please log in again in 15 seconds."));
+    }, 2500);
+    return;
+  }
+  if (state.ksef.loginAttempts === 3 && Math.random() < 0.5) {
+    adjust("stress", +8);
+    showKsefError(L("Sesja wygasła przed zalogowaniem. Nietypowe, ale się zdarza. Spróbuj ponownie.", "Session expired before login. Unusual but it happens. Try again."));
+    return;
+  }
+
+  // Success
+  simulateLoading("ksef-err", L("Logowanie", "Logging in"), () => {
+    state.ksef.loggedIn = true;
+    toast(L("✓ Zalogowano do KSeF.", "✓ Logged in to KSeF."), "good");
+    clippySay(L("O, zalogowałeś się! To była tylko część łatwa. 😈", "Oh, you logged in! That was the easy part. 😈"));
+    questDone("login");
+    if (state.gameMinutes < 60) unlock("speedlogin");
+    advanceTime(3);
+    renderKsefScreen();
+  }, 3000);
+}
+
+function simulateLoading(errId, label, cb, ms) {
+  const err = document.getElementById(errId);
+  if (err) err.innerHTML = `<div class="ksef-ok">⏳ ${label}<span class="loading-dots"></span></div>`;
+  setTimeout(cb, ms);
+}
+
+function renderKsefInvoice() {
+  const root = $("#ksef-root");
+  root.innerHTML = `
+    <div class="ksef-header">🏛️ ${L("KSeF — Wystaw nową fakturę (formularz FA(2).v1.0.14)", "KSeF — Issue new invoice (form FA(2).v1.0.14)")}
+      <small>${L("Zalogowany: 7771234567 | Sesja wygasa za 4:58", "Logged in: 7771234567 | Session expires in 4:58")}</small>
+    </div>
+    <div class="ksef-content">
+      <div id="ksef-err"></div>
+      <div class="ksef-field">
+        <label>${L("Nabywca — nazwa firmy:", "Buyer — company name:")}</label>
+        <input type="text" id="fv-buyer" placeholder="${L("np. PHU 'Krzyś' Spółka z o.o.", "e.g. ACME Inc.")}" />
+      </div>
+      <div class="ksef-field">
+        <label>${L("NIP nabywcy (10 cyfr):", "Buyer Tax ID (10 digits):")}</label>
+        <input type="text" id="fv-nip" maxlength="10" placeholder="1234567890" />
+      </div>
+      <div class="ksef-field">
+        <label>${L("Przedmiot sprzedaży:", "Item description:")}</label>
+        <input type="text" id="fv-item" value="${L("Usługa konsultingowa", "Consulting service")}" />
+      </div>
+      <div class="ksef-field">
+        <label>${L("Kwota netto (zł):", "Net amount (PLN):")}</label>
+        <input type="number" id="fv-net" value="1000" />
+      </div>
+      <div class="ksef-field">
+        <label>${L("Stawka VAT:", "VAT rate:")}</label>
+        <select id="fv-vat">
+          <option value="23">23%</option>
+          <option value="8">8%</option>
+          <option value="5">5%</option>
+          <option value="0">${L("0% (wymaga 14 załączników)", "0% (requires 14 attachments)")}</option>
+          <option value="zw">${L("zw.", "exempt")}</option>
+        </select>
+      </div>
+      <div class="ksef-field">
+        <label>${L("Kod GTU (pole obowiązkowe, jeśli dotyczy — ale i tak wpisz coś):", "GTU code (mandatory if applicable — but enter something anyway):")}</label>
+        <select id="fv-gtu">
+          <option value="">${L("— brak —", "— none —")}</option>
+          <option value="GTU_10">${L("GTU_10 (budynki)", "GTU_10 (buildings)")}</option>
+          <option value="GTU_12">${L("GTU_12 (usługi niematerialne)", "GTU_12 (intangible services)")}</option>
+          <option value="GTU_XX">${L("GTU_XX (na wszelki wypadek)", "GTU_XX (just in case)")}</option>
+        </select>
+      </div>
+      <p style="font-size:10px;color:#666;margin:8px 0">
+        ${L("Oświadczam, że dane są zgodne z prawdą, a w razie czego to wina księgowej.", "I declare that the data is true, and if not, it's the accountant's fault.")}
+      </p>
+      <button class="xp-button primary" id="fv-send">${L("Podpisz i wyślij", "Sign and send")}</button>
+      <button class="xp-button" id="fv-draft">${L("Zapisz szkic (nie działa)", "Save draft (broken)")}</button>
+    </div>
+  `;
+  $("#fv-send").addEventListener("click", submitInvoice);
+  $("#fv-draft").addEventListener("click", () => {
+    adjust("patience", -2);
+    showKsefError(L("Funkcja zapisu szkicu jest w fazie testów od 2019 roku. Prosimy o cierpliwość.", "Draft save feature has been in beta since 2019. Please be patient."));
+  });
+}
+
+function submitInvoice() {
+  const buyer = $("#fv-buyer").value.trim();
+  const nip = $("#fv-nip").value.trim();
+  const net = parseFloat($("#fv-net").value);
+  const gtu = $("#fv-gtu").value;
+
+  // Collect ALL errors at once (jak w prawdziwym KSeF)
+  const errs = [];
+  if (!buyer) errs.push(L("Nazwa Nabywcy jest wymagana", "Buyer name is required"));
+  else if (buyer.length < 5) errs.push(L("Nazwa Nabywcy za krótka (min. 5 znaków)", "Buyer name too short (min. 5 chars)"));
+  if (!/^\d{10}$/.test(nip)) errs.push(L("NIP Nabywcy jest wymagany (sprawdź poczty lub Notatnik)", "Buyer Tax ID is required (check email or Notepad)"));
+  if (!(net > 0)) errs.push(L("Kwota netto musi być dodatnia", "Net amount must be positive"));
+  // Randomly insert fake errors for drama
+  const phantomErrs = currentLang === "en" ? [
+    "Issue date is required",
+    "Invoice number is required",
+    "Item/service description is required",
+    "Missing GTU code (mandatory for counterparties from Radom)",
+    "Element <Counterparty> expected attribute 'grandmotherBirthDate' (ERR_XSD_8841)",
+    "Field 'Number of employed accountants' must be >= 1",
+    "Missing criminal record statement",
+  ] : [
+    "Data wystawienia jest wymagana",
+    "Numer faktury jest wymagany",
+    "Opis towaru/usługi jest wymagany",
+    "Brak kodu GTU (pole wymagane w przypadku kontrahenta z Radomia)",
+    "Element <Kontrahent> oczekiwał atrybutu 'dataUrodzeniaBabci' (ERR_XSD_8841)",
+    "Pole 'Liczba zatrudnionych księgowych' musi być >= 1",
+    "Brak oświadczenia o niekaralności",
+  ];
+  state.ksef.invoiceAttempts++;
+  // Phantom errors only on first 2 attempts (decreasing)
+  const phantomCount = Math.max(0, 4 - state.ksef.invoiceAttempts * 2);
+  if (phantomCount > 0) {
+    const extras = phantomErrs.slice(0, phantomCount);
+    errs.push(...extras);
+  }
+  if (errs.length === 0) questDone("fillinvoice");
+
+  if (errs.length > 0) {
+    adjust("stress", +10); adjust("patience", -8);
+    unlock("first_blood");
+    const err = $("#ksef-err");
+    err.innerHTML = `<div class="ksef-errors"><h4>${L("BŁĘDY WALIDACJI", "VALIDATION ERRORS")} (${errs.length}):</h4>
+      <ol>${errs.map(e => `<li>${e}</li>`).join("")}</ol></div>`;
+    clippySay(pick(currentLang === "en" ? [
+      `${errs.length} errors? That's not many for KSeF.`,
+      "'grandmotherBirthDate' attribute? First I've heard of it, but I'm not gonna argue.",
+      "Try again. Each time there are fewer errors. On average."
+    ] : [
+      `${errs.length} błędów? To mało jak na KSeF.`,
+      "Atrybut 'dataUrodzeniaBabci'? Pierwszy raz o nim słyszę, ale nie będę z nim dyskutować.",
+      "Spróbuj jeszcze raz. Każdy raz jest mniej błędów. Średnio."
+    ]));
+    return;
+  }
+
+  advanceTime(4);
+  state.ksef.sendAttempts++;
+  const att = state.ksef.sendAttempts;
+
+  // First attempts: KSeF się wypierdala (crash kaskada)
+  if (att === 1) {
+    simulateLoading("ksef-err", L("Podpisywanie i wysyłka faktury", "Signing and sending invoice"), () => {
+      adjust("stress", +20); adjust("patience", -10);
+      showKsefError(L("Błąd walidacji XML: element &lt;Kontrahent&gt; oczekiwał atrybutu 'dataUrodzeniaBabci'. (ERR_XSD_8841)", "XML validation error: element &lt;Counterparty&gt; expected attribute 'grandmotherBirthDate'. (ERR_XSD_8841)"));
+      showWindowsError();
+      clippySay(L("Atrybut 'dataUrodzeniaBabci'? Pierwszy raz o nim słyszę, ale nie będę z nim dyskutować.", "'grandmotherBirthDate' attribute? First I've heard, but I won't argue."));
+    }, 2500);
+    return;
+  }
+  if (att === 2) {
+    simulateLoading("ksef-err", L("Wysyłka faktury (próba 2)", "Sending invoice (attempt 2)"), () => {
+      adjust("stress", +25); adjust("patience", -12);
+      showKsefError(L("Sesja wygasła w trakcie wysyłki!<br>Faktura nie została zapisana. Zaloguj się ponownie.<br>(ERR_SESSION_EXPIRED_DURING_SEND)", "Session expired during sending!<br>Invoice not saved. Log in again.<br>(ERR_SESSION_EXPIRED_DURING_SEND)"));
+      // Cascade of disasters
+      setTimeout(() => showJavaUpdate(), 600);
+      setTimeout(() => showWindowsError(), 1300);
+      clippySay(L("Sesja wygasła W TRAKCIE wysyłki?! To nie błąd, to art performance.", "Session expired DURING sending?! That's not a bug, that's performance art."));
+      // Re-login required
+      state.ksef.loggedIn = false;
+      state.ksef.pzAttempts = 2; // shortcut, jedna próba PZ wystarczy
+      setTimeout(renderKsefScreen, 2500);
+    }, 3000);
+    return;
+  }
+  if (att === 3) {
+    // Najgorszy crash — popup KSeF.exe + BSOD warning
+    simulateLoading("ksef-err", L("Wysyłka faktury (próba 3) — to musi się udać", "Sending invoice (attempt 3) — this MUST work"), () => {
+      adjust("stress", +35); adjust("patience", -15);
+      showWindowsError();
+      setTimeout(() => showWindowsError(), 800);
+      setTimeout(() => {
+        showPopup({
+          title: L("Microsoft Windows — Krytyczny błąd", "Microsoft Windows — Critical Error"),
+          iconEmoji: "💀",
+          cls: "error",
+          body: L(
+            `<b>System KSeF zgłosił poważny błąd i może spowodować restart komputera.</b><br><br>Niezapisane dane mogą zostać utracone.<br>Faktura nie została wysłana.<br><br><span style="font-family:monospace;font-size:11px">Stack trace:<br>at faktura.dll!sendInvoice+0x47<br>at ksef.exe!main+0xDEAD<br>at WindowsLife.kernel!hope+0x0</span>`,
+            `<b>KSeF system reported a critical error and may cause computer restart.</b><br><br>Unsaved data may be lost.<br>Invoice not sent.<br><br><span style="font-family:monospace;font-size:11px">Stack trace:<br>at invoice.dll!sendInvoice+0x47<br>at ksef.exe!main+0xDEAD<br>at WindowsLife.kernel!hope+0x0</span>`
+          ),
+          buttons: [
+            { label: L("Wyślij raport", "Send report"), primary: true, onClick: () => { adjust("stress", +5); toast(L("Raport wysłany. Nikt go nigdy nie przeczyta.", "Report sent. Nobody will ever read it."), "bad"); }},
+            { label: L("Nie wysyłaj", "Don't send"), onClick: () => adjust("patience", +1) },
+          ]
+        });
+      }, 1500);
+      showKsefError(L("KRYTYCZNY BŁĄD: KSeF.exe wykonał niedozwoloną operację.<br>Faktura odrzucona. Spróbuj ponownie (system się stabilizuje).", "CRITICAL ERROR: KSeF.exe performed an illegal operation.<br>Invoice rejected. Try again (system is stabilizing)."));
+      clippySay(L("Janusz... wytrzymaj. Jeszcze raz. Czuję, że tym razem się uda. Może.", "Janusz... hang in there. One more time. I feel it'll work this time. Maybe."));
+    }, 3500);
+    return;
+  }
+
+  // 4. próba (i kolejne) — sukces
+  simulateLoading("ksef-err", L("Podpisywanie i wysyłka faktury", "Signing and sending invoice"), () => {
+    state.ksef.invoiceSent = true;
+    adjust("stress", -30); adjust("patience", +15);
+    clippySay(L("UDAŁO CI SIĘ! Naprawdę?! Gratulacje, jesteś w 3% podatników w Polsce. 🎉", "YOU DID IT! Really?! Congrats, you're in the top 3% of Polish taxpayers. 🎉"));
+    questDone("sendinvoice");
+    questDone("calmdown");
+    if (state.gameMinutes < 6 * 60) unlock("ksef_god");
+    advanceTime(5);
+    renderKsefScreen();
+    setTimeout(() => ending("success", L(
+      `Po ${att} próbach faktura wysłana o ${fmtTime(state.gameMinutes)}. Stres: ${Math.round(state.stress)}%. Janusz odetchnął. Żona dalej wkurzona, ale to inna historia.`,
+      `After ${att} attempts, invoice sent at ${fmtTime(state.gameMinutes)}. Stress: ${Math.round(state.stress)}%. Janusz exhaled. Wife still angry, but that's another story.`
+    )), 2000);
+  }, 4000);
+}
+
+function renderKsefSuccess() {
+  const root = $("#ksef-root");
+  root.innerHTML = `
+    <div class="ksef-header">🏛️ ${L("KSeF — Potwierdzenie wysyłki", "KSeF — Send confirmation")}</div>
+    <div class="ksef-content">
+      <div class="ksef-ok">
+        ✓ ${L("Faktura została przyjęta przez system.", "Invoice has been accepted by the system.")}<br>
+        ${L("Numer KSeF", "KSeF Number")}: <b>7771234567/12/2025/${rand(100000,999999)}</b><br>
+        Status: <b>${L("PRZYJĘTA", "ACCEPTED")}</b>
+      </div>
+      <p style="margin-top:12px">${L("Dziękujemy za skorzystanie z Krajowego Systemu e-Faktur.", "Thank you for using the National e-Invoice System.")}</p>
+      <p style="color:#666;font-size:10px;margin-top:20px">
+        ${L("P.S. Za 3 miesiące przyślemy ci pismo o korektę. Nie martw się — to normalne.", "P.S. In 3 months we'll send you a correction notice. Don't worry — it's normal.")}
+      </p>
+    </div>
+  `;
+}
+
+// ============ NOTATNIK ============
+function openNotatnik() {
+  createWindow({
+    id: "notatnik", title: t("win_notatnik"), icon: "📝",
+    width: 420, height: 300,
+    body: `
+      <div class="menu-bar"><span>${L("Plik","File")}</span><span>${L("Edycja","Edit")}</span><span>${L("Format","Format")}</span><span>${L("Widok","View")}</span><span>${L("Pomoc","Help")}</span></div>
+      <div class="notepad-body" style="flex:1"><textarea spellcheck="false" placeholder="${L("Notatki Janusza...","Janusz's notes...")}"></textarea></div>
+    `,
+    bodyClass: ""
+  });
+}
+
+// ============ KALKULATOR ============
+function openKalkulator() {
+  const body = `
+    <div class="calc-body">
+      <input class="calc-display" id="calc-disp" value="0" readonly />
+      <div class="calc-grid">
+        ${["MC","MR","MS","M+",
+            "C","CE","±","/",
+            "7","8","9","*",
+            "4","5","6","-",
+            "1","2","3","+",
+            "0","0",".","="].map((v,i)=>{
+              const op = "/*-+=".includes(v) ? "op" : "";
+              const eq = v === "=" ? "eq" : "";
+              return `<button class="calc-btn ${op} ${eq}" data-v="${v}">${v}</button>`;
+          }).join("")}
+      </div>
+    </div>`;
+  createWindow({ id: "kalkulator", title: t("win_kalkulator"), icon: "🧮", width: 220, height: 280, body });
+  let disp = "0", prev = null, op = null, reset = false;
+  const d = $("#calc-disp");
+  $$(".calc-btn", $(".xp-window[data-id='kalkulator']")).forEach(b => {
+    b.addEventListener("click", () => {
+      const v = b.dataset.v;
+      if (/[0-9]/.test(v)) { disp = reset || disp === "0" ? v : disp + v; reset = false; }
+      else if (v === ".") { if (!disp.includes(".")) disp += "."; }
+      else if (v === "C" || v === "CE") { disp = "0"; prev = null; op = null; }
+      else if (v === "±") { disp = String(-parseFloat(disp)); }
+      else if ("+-*/".includes(v)) { prev = parseFloat(disp); op = v; reset = true; }
+      else if (v === "=") {
+        if (op && prev !== null) {
+          const b = parseFloat(disp);
+          const r = op === "+"?prev+b:op==="-"?prev-b:op==="*"?prev*b:prev/b;
+          disp = String(Math.round(r*1e8)/1e8);
+          op = null; prev = null; reset = true;
+          if (Math.random() < 0.05) { disp = String(parseFloat(disp) + 0.01); toast(L("Kalkulator: lekki błąd zaokrąglenia 🤷","Calculator: minor rounding error 🤷")); }
+        }
+      }
+      d.value = disp;
+    });
+  });
+}
+
+// ============ INTERNET EKSPLORATOR ============
+function getIEPages() {
+  if (currentLang === "en") return {
+    "start":    { title: "Start - Virtual Pole", html: `<h1>Welcome to the Internet!</h1>
+      <p>We recommend: <a data-go="juttjub">JuTube</a> | <a data-go="gugle">Goggle</a> | <a data-go="alledrogo">Alldear</a> | <a data-go="wykopki">Diggs</a> | <a data-go="ksef-info">What is KSeF?</a></p>
+      <p style="margin-top:10px;color:#c00">⚡ Win an iPhone 3G! <a data-go="scam">Click here!</a></p>` },
+    "juttjub":  { title: "JuTube - Video", html: `
+      <div class="jutjub-brand">JuTube <span style="color:#888;font-size:11px;font-weight:normal">Trending | Gaming | Music | Education</span></div>
+      <div class="jutjub-video"><div class="play-overlay">▶</div></div>
+      <div class="jutjub-title">Pole in USA feeds an alligator 🐊</div>
+      <div class="jutjub-meta">👍 421K · 👎 47 · Share · Save · 12 days ago</div>
+      <div class="jutjub-comments">
+        <h3>COMMENTS · 12,847</h3>
+        <div class="jutjub-comment"><span class="user">@JanuszFromRadom</span> <span class="time">· 2h ago</span><br>I'd teach that alligator KSeF, now THAT would be hardcore 👍 2.1K</div>
+        <div class="jutjub-comment"><span class="user">@BozenaAccountant</span> <span class="time">· 3 days ago</span><br>I'd rather feed an alligator than file an invoice in KSeF. At least the alligator is honest. 👍 4.7K</div>
+        <div class="jutjub-comment"><span class="user">@EmigrantInDublin</span> <span class="time">· 1h ago</span><br>In Ireland there are no alligators AND no KSeF. Heaven on earth. 👍 891</div>
+        <div class="jutjub-comment"><span class="user">@MinistryOfFinance</span> <span class="time">· 3h ago (verified)</span><br>Reminder: alligator stomach stones are subject to e-invoicing obligation under KSeF. 👍 12 👎 8,471</div>
+        <div class="jutjub-comment"><span class="user">@ITExpert</span> <span class="time">· 1 day ago</span><br>This alligator has better UX than the KSeF website 👍 15K</div>
+      </div>
+      <p style="margin-top:14px"><a data-go="start">← back</a></p>` },
+    "gugle":    { title: "Goggle - Search", html: `<h1>Goggle 🔍</h1>
+      <input style="width:300px" placeholder="Enter your query..." />
+      <button class="xp-button">Search Goggle</button>
+      <p style="margin-top:14px">Feeling lucky? <a data-go="start">Click</a></p>` },
+    "alledrogo":{ title: "Alldear - Auctions", html: `<h1>Alldear 📦</h1>
+      <p><b>Current auctions:</b></p>
+      <ul style="margin-left:20px">
+        <li>USB token for KSeF — 1,199 PLN <a data-go="scam">[Buy now]</a></li>
+        <li>Used Pentium 4 — 89 PLN</li>
+        <li>Course 'Master KSeF in 48h' — 2,499 PLN</li>
+      </ul>` },
+    "wykopki": { title: "Diggs - Portal", html: `<h1>Diggs 🔥</h1>
+      <p><b>Hot finds:</b></p>
+      <ul style="margin-left:20px">
+        <li>[POLITICS] KSeF crashed again (2,847 comments)</li>
+        <li>[JOBS] I made 10k overnight — SEE HOW <a data-go="scam">click</a></li>
+        <li>[LOL] Janusz vs. bureaucracy (thread of the year)</li>
+      </ul>` },
+    "ksef-info":{ title: "What is KSeF? — help.gov.pl", html: `<h1>National e-Invoice System</h1>
+      <p>It's a system where you can issue an e-invoice in just 47 simple steps.</p>
+      <p>To start, all you need: a USB token, a qualified certificate, ePUAP, IBAN, an ERP-class software license, patience and a strong psyche.</p>
+      <p><a data-go="start">← Back</a></p>` },
+    "scam":    { title: "CONGRATULATIONS!!!", html: `<h1 style="color:red">🎉 YOU ARE OUR 1,000,000th VISITOR! 🎉</h1>
+      <p>Click HERE to claim your prize!</p>
+      <p><a data-go="start">[Close this circus]</a></p>` },
+  };
+  return {
+    "start":    { title: "Start - Wirtualny Polka", html: `<h1>Witaj w Internecie!</h1>
+      <p>Polecamy: <a data-go="juttjub">JuTjub</a> | <a data-go="gugle">Gugle</a> | <a data-go="alledrogo">Alledrogo</a> | <a data-go="wykopki">Wykopki</a> | <a data-go="ksef-info">Co to jest KSeF?</a></p>
+      <p style="margin-top:10px;color:#c00">⚡ Wygraj iPhone 3G! <a data-go="scam">Kliknij tutaj!</a></p>` },
+    "juttjub":  { title: "JuTjub - Wideo", html: `
+      <div class="jutjub-brand">JuTjub <span style="color:#888;font-size:11px;font-weight:normal">Trending | Gaming | Muzyka | Nauka</span></div>
+      <div class="jutjub-video"><div class="play-overlay">▶</div></div>
+      <div class="jutjub-title">Polak w USA karmi aligatora 🐊</div>
+      <div class="jutjub-meta">👍 421K · 👎 47 · Udostępnij · Zapisz · 12 dni temu</div>
+      <div class="jutjub-comments">
+        <h3>KOMENTARZE · 12 847</h3>
+        <div class="jutjub-comment"><span class="user">@JanuszZRadomia</span> <span class="time">· 2h temu</span><br>Ja bym tego aligatora nauczył KSeF to by dopiero był hardcore 👍 2.1K</div>
+        <div class="jutjub-comment"><span class="user">@BozenaKsiegowa</span> <span class="time">· 3 dni temu</span><br>Wolę karmić aligatora niż wystawiać fakturę w KSeF. Przynajmniej aligator jest szczery. 👍 4.7K</div>
+        <div class="jutjub-comment"><span class="user">@EmigrantWDublinie</span> <span class="time">· 1 godz. temu</span><br>W Irlandii nie ma ani aligatorów ani KSeF. Raj na ziemi. 👍 891</div>
+        <div class="jutjub-comment"><span class="user">@MinisterstwoFinansow</span> <span class="time">· 3 godz. temu (zweryfikowany)</span><br>Przypominamy, że w kamieniach żołądkowych aligatora są obowiązku wystawiania e-faktur w KSeF. 👍 12 👎 8 471</div>
+        <div class="jutjub-comment"><span class="user">@ITEkspert</span> <span class="time">· 1 dzień temu</span><br>Ten aligator ma lepszy UX niż strona KSeF 👍 15K</div>
+      </div>
+      <p style="margin-top:14px"><a data-go="start">← wstecz</a></p>` },
+    "gugle":    { title: "Gugle - Szukaj", html: `<h1>Gugle 🔍</h1>
+      <input style="width:300px" placeholder="Wpisz frazę..." />
+      <button class="xp-button">Szukaj w Gugle</button>
+      <p style="margin-top:14px">Szczęśliwy traf? <a data-go="start">Kliknij</a></p>` },
+    "alledrogo":{ title: "Alledrogo - Aukcje", html: `<h1>Alledrogo 📦</h1>
+      <p><b>Aktualne aukcje:</b></p>
+      <ul style="margin-left:20px">
+        <li>Token USB do KSeF — 1 199 zł <a data-go="scam">[Kup teraz]</a></li>
+        <li>Używany Pentium 4 — 89 zł</li>
+        <li>Kurs 'Jak ogarnąć KSeF w 48h' — 2 499 zł</li>
+      </ul>` },
+    "wykopki": { title: "Wykopki - Portal", html: `<h1>Wykopki 🔥</h1>
+      <p><b>Gorące znaleziska:</b></p>
+      <ul style="margin-left:20px">
+        <li>[POLITYKA] KSeF padł znowu (komentarzy: 2847)</li>
+        <li>[PRACA] Zarobiłem 10k od ręki — ZOBACZ JAK <a data-go="scam">kliknij</a></li>
+        <li>[HAHAHA] Janusz vs. biurokracja (wątek roku)</li>
+      </ul>` },
+    "ksef-info":{ title: "Co to jest KSeF? — help.gov.pl", html: `<h1>Krajowy System e-Faktur</h1>
+      <p>To system, w którym wystawisz e-fakturę w zaledwie 47 prostych krokach.</p>
+      <p>Aby zacząć, wystarczy mieć: token USB, certyfikat kwalifikowany, ePUAP, numer IBAN, licencję na oprogramowanie klasy ERP, cierpliwość i silną psychikę.</p>
+      <p><a data-go="start">← Wstecz</a></p>` },
+    "scam":    { title: "GRATULACJE!!!", html: `<h1 style="color:red">🎉 JESTEŚ NASZYM 1 000 000 GOŚCIEM! 🎉</h1>
+      <p>Kliknij TUTAJ żeby odebrać nagrodę!</p>
+      <p><a data-go="start">[Zamknij ten cyrk]</a></p>` },
+  };
+}
+function openIE() {
+  const body = `
+    <div class="menu-bar"><span>${L("Plik","File")}</span><span>${L("Edycja","Edit")}</span><span>${L("Widok","View")}</span><span>${L("Ulubione","Favorites")}</span><span>${L("Narzędzia","Tools")}</span><span>${L("Pomoc","Help")}</span></div>
+    <div class="ie-toolbar">
+      <button class="xp-button" id="ie-back">◀ ${L("Wstecz","Back")}</button>
+      <button class="xp-button" id="ie-home">🏠 ${L("Start","Home")}</button>
+      <input type="text" id="ie-url" value="http://www.wirtualnypolka.pl" />
+      <button class="xp-button">${L("Przejdź","Go")}</button>
+    </div>
+    <div class="ie-favbar">
+      <b style="margin-right:6px">${L("Ulubione","Favorites")}:</b>
+      <span data-go="start">Onet.pl</span><span data-go="alledrogo">${L("Alledrogo","Alldear")}</span><span data-go="wykopki">${L("Wykopki","Diggs")}</span>
+      <span data-go="start">OLX</span><span data-go="scam">Pudel</span><span data-go="start">Pracuj.pl</span>
+      <span data-go="start">WeFit.pl</span><span data-go="juttjub">${L("JuTjub","JuTube")}</span><span data-go="ksef-info">KSeF</span><span data-go="gugle">${L("Gugle","Goggle")}</span>
+    </div>
+    <div class="ie-page" id="ie-page"></div>`;
+  createWindow({ id: "ie", title: t("win_ie"), icon: "🌐", width: 600, height: 460, body, bodyClass: "ie-body" });
+
+  let hist = ["start"];
+  function go(key) {
+    const pages = getIEPages();
+    if (!pages[key]) key = "start";
+    hist.push(key);
+    const p = pages[key];
+    $("#ie-page").innerHTML = p.html;
+    $("#ie-url").value = `http://www.${key}.pl`;
+    advanceTime(1);
+    adjust("stress", -1); // distracting but relieving
+    adjust("patience", -1); // but wastes time
+    $$("#ie-page a").forEach(a => a.addEventListener("click", () => go(a.dataset.go)));
+    if (key === "scam") {
+      adjust("stress", +5);
+      unlock("scam");
+      showWindowsMessenger();
+    }
+    if (key === "juttjub") clippySay(L("Polak karmi aligatora? Janusz, masz fakturę do zrobienia.","A guy feeding an alligator? Janusz, you have an invoice to do."));
+  }
+  $("#ie-back").addEventListener("click", () => { if (hist.length > 1) { hist.pop(); go(hist.pop()); } });
+  $("#ie-home").addEventListener("click", () => go("start"));
+  $$(".ie-favbar span", $(".xp-window[data-id='ie']")).forEach(s => {
+    s.addEventListener("click", () => go(s.dataset.go));
+  });
+  go("start");
+}
+
+// ============ POCZTA ============
+const MAIL_INBOX = [
+  { id: "acct", fromPl: "Księgowa Grażyna", fromEn: "Accountant Grażyna", subjPl: "Dane nabywcy do faktury — PILNE!", subjEn: "Buyer details for invoice — URGENT!", unread: true,
+    bodyPl: "Cześć Januszu,<br><br>Wysyłam dane nabywcy:<br><br><b>Firma:</b> PHU Wędlinka sp. z o.o.<br><b>NIP:</b> <b style='color:#a00'>9512784631</b><br><b>Adres:</b> ul. Kolejowa 47, Radom<br><br>Faktura na 1500 zł netto, 23% VAT, GTU_12.<br>Wystaw to dziś, klient grozi że zmieni dostawcę.<br><br>Pozdrawiam,<br>Grażyna",
+    bodyEn: "Hi Janusz,<br><br>Sending buyer details:<br><br><b>Company:</b> ACME Sausages Ltd.<br><b>Tax ID:</b> <b style='color:#a00'>9512784631</b><br><b>Address:</b> 47 Railway St., Radom<br><br>Invoice for 1500 PLN net, 23% VAT, GTU_12.<br>Issue today, the client threatens to switch supplier.<br><br>Regards,<br>Grażyna" },
+  { id: "wife", fromPl: "Halinka (żona)", fromEn: "Halinka (wife)", subjPl: "JANUSZ!!! Obiad i imieniny TEŚCIOWEJ!!!", subjEn: "JANUSZ!!! Dinner and MOTHER-IN-LAW's name day!!!", unread: true,
+    bodyPl: "JANUSZ!!!<br><br>Nie zapomnij:<br>1. Gołąbki na obiad o 15:00!!!<br>2. IMIENINY TEŚCIOWEJ o 18:00!!!<br>3. Kup: jogurt naturalny, masło, chleb tostowy<br>4. Kwiaty dla teściowej (NIE STOKROTKI jak ostatnio!!!)<br><br>Jak nie przyjdziesz, to kurwa nie wracaj w ogóle.<br><br>I nie mów mi, że 'KSeF nie działa' bo to nie wytłumaczenie.<br>Moja mama mówiła, żeby nie wychodzić za informatyka.<br><br>Buziaki<br><br>P.S. Prokop znowu olbrzymi. Obczaj jak wróciłeś.<br>P.P.S Twój syn dostał jedynkę z matmy.<br>P.P.P.S Kot zrzucił TV z półki.",
+    bodyEn: "JANUSZ!!!<br><br>Don't forget:<br>1. Cabbage rolls for dinner at 3 PM!!!<br>2. MOTHER-IN-LAW's NAME DAY at 6 PM!!!<br>3. Buy: plain yogurt, butter, toast bread<br>4. Flowers for mother-in-law (NOT DAISIES like last time!!!)<br><br>If you don't show up, just don't fucking come home at all.<br><br>And don't tell me 'KSeF isn't working' — that's no excuse.<br>My mother said never marry an IT guy.<br><br>Kisses<br><br>P.S. Prokop is huge again. Watch when you're back.<br>P.P.S. Your son got an F in math.<br>P.P.P.S. The cat knocked the TV off the shelf." },
+  { id: "tax", fromPl: "Urząd Skarbowy", fromEn: "Tax Office", subjPl: "Wezwanie do złożenia wyjaśnień", subjEn: "Summons to provide explanations", unread: true,
+    bodyPl: "Uprzejmie informujemy, że termin na złożenie deklaracji upłynął. Prosimy o stawiennictwo w dniu wczorajszym o godzinie 09:00.",
+    bodyEn: "We hereby inform you that the deadline for filing has passed. Please appear yesterday at 9:00 AM." },
+  { id: "zus", fromPl: "ZUS", fromEn: "Social Security (ZUS)", subjPl: "Zaległości w opłatach ZUS — UPOMNIENIE", subjEn: "Overdue social security payments — REMINDER", unread: true,
+    bodyPl: "W związku z niezłożeniem JPK_V7M za okres poprzedzający okres sprawozdawczy, prosimy o niezwłoczne złożenie wyjaśnień. Niedopełnienie obowiązku skutkuje karą do 720 stawek dziennych.",
+    bodyEn: "Due to failure to submit JPK_V7M for the period preceding the reporting period, please provide explanations immediately. Failure may result in a fine of up to 720 daily rates." },
+  { id: "spam1", fromPl: "prince mubaraki", fromEn: "prince mubaraki", subjPl: "URGENT: $4,500,000 USD dla Janus...", subjEn: "URGENT: $4,500,000 USD for Janus...", unread: true,
+    bodyPl: "DEAR FRIEND, I AM PRINCE KOFI. I HAVE $4,500,000 USD THAT I NEED TO TRANSFER. SEND ME YOUR BANK NIP NUMBER AND...",
+    bodyEn: "DEAR FRIEND, I AM PRINCE KOFI. I HAVE $4,500,000 USD THAT I NEED TO TRANSFER. SEND ME YOUR BANK NIP NUMBER AND..." },
+  { id: "downtime", fromPl: "korepty", fromEn: "korepty", subjPl: "KSeF — Informacja o planowanej prze...", subjEn: "KSeF — Notice of planned outag...", unread: true,
+    bodyPl: "Szanowni Państwo, informujemy o planowanej przerwie technicznej w dniu wczorajszym w godzinach 06:00-23:59. Przepraszamy za utrudnienia.",
+    bodyEn: "Dear Sirs/Madams, we hereby announce a planned technical outage yesterday between 06:00-23:59. We apologize for the inconvenience." },
+  { id: "buddy", fromPl: "Mirek (kumpel)", fromEn: "Mirek (buddy)", subjPl: "Pwd: Pwd: Pwd: HAHAHA ZOBACZ TO", subjEn: "Fwd: Fwd: Fwd: HAHAHA CHECK THIS", unread: true,
+    bodyPl: "ten obrazek to legenda <br><br><pre>     /\\_/\\\n  ( o.o ) \n   > ^ <</pre>",
+    bodyEn: "this image is a legend <br><br><pre>     /\\_/\\\n  ( o.o ) \n   > ^ <</pre>" },
+  { id: "newsletter", fromPl: "newsletter", fromEn: "newsletter", subjPl: "KSeF Newsletter #47 — 'Nowe funkcje s...", subjEn: "KSeF Newsletter #47 — 'New features ar...", unread: true,
+    bodyPl: "Drogi Podatniku, w tym numerze: jak przyjąć z radością wprowadzenie 47 nowych pól obowiązkowych w formularzu FA(2)...",
+    bodyEn: "Dear Taxpayer, in this issue: how to joyfully embrace 47 new mandatory fields in the FA(2) form..." },
+  { id: "recruiter", fromPl: "recruiter@dublin", fromEn: "recruiter@dublin", subjPl: "Job offer: Senior Accountant — Berl...", subjEn: "Job offer: Senior Accountant — Berl...", unread: true,
+    bodyPl: "Dear Janusz, we noticed your profile. We have an opening in Dublin/Berlin/Anywhere-Without-KSeF. Salary: 4500 EUR. Reply ASAP.",
+    bodyEn: "Dear Janusz, we noticed your profile. We have an opening in Dublin/Berlin/Anywhere-Without-KSeF. Salary: 4500 EUR. Reply ASAP." },
+  { id: "shipping", fromPl: "info", fromEn: "info", subjPl: "Twoja zamówienie #ABC-2026-997 zost...", subjEn: "Your order #ABC-2026-997 has been...", unread: true,
+    bodyPl: "Twoje zamówienie 'Książka: KSeF dla Bystrzaków v47' zostało wysłane.",
+    bodyEn: "Your order 'Book: KSeF for Dummies v47' has been shipped." },
+  { id: "lawyer", fromPl: "biuro@kancelaria-j", fromEn: "office@law-firm-j", subjPl: "Re: Fw: Fw: faktura nr nie wiem ja...", subjEn: "Re: Fw: Fw: invoice no. don't kno...", unread: false,
+    bodyPl: "Janusz, to jakaś pomyłka. Ja nie wystawiałem takiej faktury. Pozdrawiam.",
+    bodyEn: "Janusz, this is some mistake. I didn't issue such an invoice. Regards." },
+  { id: "healer", fromPl: "zbychu.szymanski", fromEn: "zbychu.szymanski", subjPl: "Propozycja współpracy — uzdrawia...", subjEn: "Cooperation proposal — energy heal...", unread: true,
+    bodyPl: "Witam, jestem uzdrawiaczem energetycznym. Pomagam księgowym i przedsiębiorcom radzić sobie ze stresem KSeF. Pierwsza sesja 200 zł.",
+    bodyEn: "Hello, I am an energy healer. I help accountants and entrepreneurs cope with KSeF stress. First session 200 PLN." },
+];
+function mailFrom(m) { return currentLang === "en" ? m.fromEn : m.fromPl; }
+function mailSubj(m) { return currentLang === "en" ? m.subjEn : m.subjPl; }
+function mailBody(m) { return currentLang === "en" ? m.bodyEn : m.bodyPl; }
+function openPoczta() {
+  let selected = null;
+  function render() {
+    const rows = MAIL_INBOX.map((m,i) => `
+      <div class="mail-row ${m.unread?'unread':''}" data-i="${i}">
+        <span>${m.unread?'✉':'📭'}</span><span>${mailFrom(m)}</span><span>${mailSubj(m)}</span><span>08:${rand(10,59)}</span>
+      </div>`).join("");
+    const body = `
+      <div class="menu-bar"><span>${L("Plik","File")}</span><span>${L("Edycja","Edit")}</span><span>${L("Widok","View")}</span><span>${L("Narzędzia","Tools")}</span><span>${L("Pomoc","Help")}</span></div>
+      <div class="mail-body">
+        <div class="mail-list">${rows}</div>
+        <div class="mail-view" id="mail-view"><i>${L("Wybierz wiadomość z listy.","Select a message from the list.")}</i></div>
+      </div>
+      <div class="status-bar">${L("Wiadomości","Messages")}: ${MAIL_INBOX.length} | ${L("Nieprzeczytane","Unread")}: ${MAIL_INBOX.filter(m=>m.unread).length}</div>`;
+    createWindow({ id: "poczta", title: L("Outlok Ekspress - Skrzynka odbiorcza","Outlok Ekspress - Inbox"), icon: "📧", width: 560, height: 400, body });
+    $$(".mail-row", $(".xp-window[data-id='poczta']")).forEach(r => {
+      r.addEventListener("click", () => {
+        const i = +r.dataset.i;
+        const m = MAIL_INBOX[i];
+        m.unread = false;
+        r.classList.remove("unread");
+        $("#mail-view").innerHTML = `<b>${L("Od","From")}:</b> ${mailFrom(m)}<br><b>${L("Temat","Subject")}:</b> ${mailSubj(m)}<br><hr style="margin:6px 0">${mailBody(m)}`;
+        questDone("readmail");
+        if (m.id === "acct") {
+          questDone("findnip");
+          clippySay(L("PHU Wędlinka, NIP 9512784631. Zapisz to. Albo przepisz. KSeF nie ma copy-paste.","ACME Sausages, Tax ID 9512784631. Write it down. Or copy by hand. KSeF has no copy-paste."));
+        }
+        if (m.id === "tax" || m.id === "zus") adjust("stress", +10);
+        if (m.id === "wife") { adjust("stress", +8); adjust("patience", -5); }
+        if (MAIL_INBOX.every(x => !x.unread)) unlock("mail_hoarder");
+      });
+    });
+  }
+  render();
+}
+
+// ============ GADUGADU ============
+const GG_CONTACTS = [
+  { id: "wife", namePl: "Żona (Krysia) 💔",  nameEn: "Wife (Krysia) 💔",      status: "online" },
+  { id: "acct", namePl: "Księgowa Grażyna",   nameEn: "Accountant Grażyna",    status: "away" },
+  { id: "son",  namePl: "Syn (Robuksy)",      nameEn: "Son (Robux)",           status: "online" },
+  { id: "boss", namePl: "Szef Zbyszek",       nameEn: "Boss Zbyszek",          status: "online" },
+  { id: "bro",  namePl: "Kumpel Mirek",       nameEn: "Buddy Mirek",           status: "away" },
+];
+function ggName(c) { return currentLang === "en" ? c.nameEn : c.namePl; }
+function openGG() {
+  const list = GG_CONTACTS.map((c,i)=>`
+    <div class="gg-contact" data-i="${i}"><span class="gg-status ${c.status}"></span><span>${ggName(c)}</span></div>
+  `).join("");
+  const body = `
+    <div class="gg-header">☀️ ${L("GaduGadu 6.1 — Janusz [online]","GaduGadu 6.1 — Janusz [online]")}</div>
+    <div class="gg-list">${list}</div>
+    <div class="gg-chat" id="gg-chat"><i style="color:#888">${L("Wybierz kontakt aby rozpocząć rozmowę.","Select a contact to start a conversation.")}</i></div>
+    <div class="gg-input">
+      <input type="text" id="gg-msg" placeholder="${L("Wpisz wiadomość...","Type a message...")}" disabled />
+      <button class="xp-button" id="gg-send" disabled>${t("btn_send")}</button>
+    </div>`;
+  createWindow({ id: "gg", title: t("win_gg"), icon: "☀️", width: 360, height: 440, body, bodyClass: "gg-body" });
+
+  let active = null;
+  const chat = $("#gg-chat");
+  $$(".gg-contact").forEach(c => c.addEventListener("click", () => {
+    active = GG_CONTACTS[+c.dataset.i];
+    chat.innerHTML = `<div class="msg"><i style="color:#888">-- ${L("rozmowa z","conversation with")} ${ggName(active)} --</i></div>`;
+    $("#gg-msg").disabled = false;
+    $("#gg-send").disabled = false;
+    // Auto message from żona
+    if (active.id === "wife") {
+      setTimeout(() => addMsg(ggName(active), L("MASZ WRACAĆ DO DOMU. NIE OBCHODZI MNIE TWOJ KSEF!!!", "GET HOME NOW. I DON'T CARE ABOUT YOUR KSEF!!!")), 500);
+      setTimeout(() => { addMsg(ggName(active), L("ODPISZ NATYCHMIAST","REPLY IMMEDIATELY")); adjust("stress", +8); }, 2500);
+    }
+    if (active.id === "son") {
+      setTimeout(() => addMsg(ggName(active), L("tata daj 50zl na robuksy","dad gimme 50 bucks for robux")), 500);
+    }
+    if (active.id === "boss") {
+      setTimeout(() => addMsg(ggName(active), L("Janusz. Faktura. Dziś. 17:00. Bez gadania.","Janusz. Invoice. Today. 5 PM. No excuses.")), 500);
+    }
+  }));
+  function addMsg(who, text) {
+    const d = document.createElement("div");
+    d.className = "msg";
+    d.innerHTML = `<span class="who">${who}:</span> ${text}`;
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  }
+  $("#gg-send").addEventListener("click", () => {
+    const v = $("#gg-msg").value.trim();
+    if (!v || !active) return;
+    addMsg(L("Ja","Me"), v);
+    $("#gg-msg").value = "";
+    adjust("patience", +1);
+    // Auto-reply
+    setTimeout(() => {
+      let reply = pick(currentLang === "en"
+        ? ["uh huh", "yeah yeah", "so what", "I don't care"]
+        : ["aha", "no no", "i co z tego", "nie obchodzi mnie to"]);
+      if (active.id === "wife") reply = pick(currentLang === "en"
+        ? ["THIS IS UNACCEPTABLE", "GET HOME NOW", "don't think I'm letting this slide"]
+        : ["TO JEST NIEPOWAŻNE", "WRACAJ NATYCHMIAST", "niech ci się nie wydaje że z tym się pogodzę"]);
+      if (active.id === "son") reply = L("noooo tata no prosze","cmoooon dad pleeease");
+      addMsg(ggName(active), reply);
+    }, 800);
+  });
+  $("#gg-msg").addEventListener("keypress", e => { if (e.key === "Enter") $("#gg-send").click(); });
+}
+
+// ============ WINAMP ============
+// Aby dodać własną muzykę: ustaw `src` na ścieżkę do pliku MP3 (np. "music/track1.mp3").
+// Bez `src` track pokaże się w playliście ale nie zagra. Zobacz MUSIC.md.
+const PLAYLIST = [
+  { labelPl: "DJ Januszzz - Droga do Niezalogowania (3:27)", labelEn: "DJ Januszzz - Road to Not-Logging-In (3:27)", src: "music/Track1.wav" },
+  { labelPl: "KSeF Boys - Kurwa Radomia (3:08)",             labelEn: "KSeF Boys - Damn Radom (3:08)",                 src: "music/Track2.wav" },
+  { labelPl: "Disco Faktura - KSeF, Ty i Ja (4:29)",         labelEn: "Disco Invoice - KSeF, You and Me (4:29)",       src: "music/Track3.wav" },
+  { labelPl: "Zenek & Halinka - Żona Nad Polską (4:19)",     labelEn: "Zenek & Halinka - Wife Above Poland (4:19)",    src: "music/Track4.wav" },
+];
+function plLabel(t) { return currentLang === "en" ? (t.labelEn || t.labelPl) : t.labelPl; }
+
+// Singleton audio element (przeżywa otwieranie/zamykanie okna)
+let waAudio = null;
+let audioCtx = null;
+let audioFX = null; // { lowpass, wobbleOsc, wobbleGain, dryGain }
+
+function getAudio() {
+  if (!waAudio) {
+    waAudio = new Audio();
+    waAudio.volume = 0.6;
+    waAudio.crossOrigin = "anonymous";
+    waAudio.addEventListener("ended", () => {
+      state.winamp.track = (state.winamp.track + 1) % PLAYLIST.length;
+      const t = PLAYLIST[state.winamp.track];
+      if (t.src) { waAudio.src = t.src; waAudio.play().catch(()=>{}); }
+      const wTrack = $("#wa-track"); if (wTrack) wTrack.textContent = plLabel(t);
+    });
+  }
+  return waAudio;
+}
+
+// Web Audio FX chain — lazy init przy pierwszym piwie
+function initAudioFX() {
+  if (audioFX) return audioFX;
+  const audio = getAudio();
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const src = audioCtx.createMediaElementSource(audio);
+
+    const lowpass = audioCtx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 22000;
+    lowpass.Q.value = 0.7;
+
+    // LFO modulujący wysokość (detune) → wobble jak na taśmie magnetofonowej
+    const wobbleOsc = audioCtx.createOscillator();
+    const wobbleGain = audioCtx.createGain();
+    wobbleOsc.frequency.value = 0.001;
+    wobbleGain.gain.value = 0;
+    wobbleOsc.connect(wobbleGain);
+    wobbleGain.connect(lowpass.detune);
+    wobbleOsc.start();
+
+    src.connect(lowpass);
+    lowpass.connect(audioCtx.destination);
+
+    audioFX = { lowpass, wobbleOsc, wobbleGain };
+    return audioFX;
+  } catch (e) {
+    console.warn("AudioFX init failed:", e);
+    return null;
+  }
+}
+
+function stopAllAudio() {
+  // Lokalne odtwarzanie
+  try {
+    if (waAudio) { waAudio.pause(); waAudio.currentTime = 0; }
+    state.winamp.playing = false;
+  } catch (e) {}
+  // Web Audio context — zamrażamy
+  try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (e) {}
+  // Spotify Web Playback SDK
+  try { if (typeof spPlayer !== "undefined" && spPlayer) spPlayer.pause(); } catch (e) {}
+  // Spotify polling stop (żeby nie aktualizował tytułu w martwym oknie)
+  try { if (typeof spotifyPollTimer !== "undefined" && spotifyPollTimer) { clearInterval(spotifyPollTimer); spotifyPollTimer = null; } } catch (e) {}
+  // Update display jeśli Winamp otwarty
+  try { updateWinampDisplay(); } catch (e) {}
+}
+
+function applyDrunkAudio(level) {
+  const fx = initAudioFX();
+  if (!fx || !audioCtx) return;
+  // level 0 = czysty, level 5 = chaos
+  const t = audioCtx.currentTime;
+  const cutoff = Math.max(500, 22000 - level * 4200);   // coraz bardziej "podwodne"
+  const wobbleHz = Math.min(8, level * 1.4);            // szybsze drganie
+  const wobbleDepth = level * 90;                       // głębsze odstrojenie (centy)
+  fx.lowpass.frequency.cancelScheduledValues(t);
+  fx.lowpass.frequency.linearRampToValueAtTime(cutoff, t + 0.6);
+  fx.wobbleOsc.frequency.cancelScheduledValues(t);
+  fx.wobbleOsc.frequency.linearRampToValueAtTime(wobbleHz, t + 0.6);
+  fx.wobbleGain.gain.cancelScheduledValues(t);
+  fx.wobbleGain.gain.linearRampToValueAtTime(wobbleDepth, t + 0.6);
+  // Globalne zniekształcenie głośności (lekkie kołysanie volume)
+  if (waAudio) {
+    waAudio.playbackRate = Math.max(0.7, 1 - level * 0.06);
+  }
+}
+
+function getCurrentDisplayInfo() {
+  // Spotify ma priorytet jeśli aktywnie odtwarza
+  if (spPlayerState && !spPlayerState.paused && spotifyCurrent) {
+    return { source: "SPOTIFY", text: `${spotifyCurrent.name} — ${spotifyCurrent.artist}`, playing: true };
+  }
+  // Drugi wybór: pasywny "currently playing" Spotify (np. inne urządzenie)
+  if (spotifyCurrent && spPlayerState === null) {
+    return { source: "SPOTIFY", text: `${spotifyCurrent.name} — ${spotifyCurrent.artist}`, playing: true };
+  }
+  // Fallback: lokalny plik
+  return { source: null, text: plLabel(PLAYLIST[state.winamp.track]), playing: state.winamp.playing };
+}
+
+const SPOTIFY_LOGO_SVG = `<svg class="wa-spotify-logo" viewBox="0 0 168 168" width="13" height="13" aria-label="Spotify"><circle cx="84" cy="84" r="84" fill="#1DB954"/><path fill="#000" d="M119.5 119.4c-1.4 2.3-4.5 3.1-6.8 1.7-18.6-11.4-42-13.9-69.6-7.7-2.7.6-5.4-1.1-6-3.7-.6-2.7 1.1-5.4 3.7-6 30.2-6.9 56-4 76.9 8.7 2.4 1.5 3.2 4.5 1.8 7zm9.4-21.1c-1.8 2.9-5.6 3.8-8.5 2-21.3-13.1-53.7-16.9-78.9-9.2-3.3 1-6.7-.9-7.7-4.1-1-3.3.9-6.7 4.1-7.7 28.8-8.7 64.5-4.5 88.9 10.5 2.9 1.8 3.8 5.6 2 8.5zm.8-22c-25.5-15.2-67.7-16.6-92.1-9.2-3.9 1.2-8-1-9.2-4.9-1.2-3.9 1-8 4.9-9.2 28-8.5 74.6-6.9 104 10.6 3.6 2.1 4.7 6.7 2.6 10.3-2.1 3.5-6.8 4.7-10.2 2.5z"/></svg>`;
+
+function renderWinampDisplay() {
+  const info = getCurrentDisplayInfo();
+  const tag = info.source === "SPOTIFY" ? SPOTIFY_LOGO_SVG : "";
+  const body = `${tag} ♪ ${info.text} ${info.playing?"▶":"⏸"}`;
+  // Marquee threshold — jeśli za długie, użyj animacji
+  const isLong = body.length > 40;
+  return isLong
+    ? `<span class="wa-marquee">${body}</span>`
+    : `<span class="wa-display-static">${body}</span>`;
+}
+
+function updateWinampDisplay() {
+  const el = $("#wa-track-line");
+  if (el) el.innerHTML = renderWinampDisplay();
+}
+
+function openWinamp() {
+  const tracks = PLAYLIST.map((t,i) =>
+    `<div class="winamp-track ${state.winamp.track===i&&state.winamp.playing?'playing':''}" data-i="${i}">
+       ${String(i+1).padStart(2,"0")}. ${plLabel(t)} ${t.src?'':`<span style="color:#888">${L("[brak pliku]","[no file]")}</span>`}
+     </div>`).join("");
+  const spotifyPanel = renderSpotifyPanel();
+  const body = `
+    <div class="winamp-body">
+      <div class="winamp-display" id="wa-track-line">${renderWinampDisplay()}</div>
+      <div id="wa-spotify-panel">${spotifyPanel}</div>
+      <div class="winamp-controls">
+        <button data-a="prev">⏮</button>
+        <button data-a="play">▶</button>
+        <button data-a="pause">⏸</button>
+        <button data-a="next">⏭</button>
+      </div>
+      <div class="winamp-playlist">${tracks}</div>
+    </div>`;
+  createWindow({ id: "winamp", title: t("win_winamp"), icon: "🎵", width: 360, height: 360, body });
+  const win = $(".xp-window[data-id='winamp']");
+
+  $$(".winamp-controls button", win).forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.a;
+    const audio = getAudio();
+    if (a === "play") {
+      const t = PLAYLIST[state.winamp.track];
+      state.winamp.playing = true;
+      adjust("stress", -8); adjust("patience", +3); unlock("disco");
+      if (t.src) {
+        if (audio.src !== new URL(t.src, window.location.href).href) audio.src = t.src;
+        audio.play().then(() => toast(L("🎶 Disco polo leci!","🎶 Disco polo is on!"), "good")).catch(err => {
+          toast(L(`⚠ Nie można odtworzyć pliku: ${t.src}`,`⚠ Cannot play file: ${t.src}`), "bad");
+          state.winamp.playing = false;
+        });
+      } else {
+        toast(L("🎶 Disco polo leci! (tryb wyobraźni — brak pliku, zobacz MUSIC.md)","🎶 Disco polo is on! (imagination mode — no file, see MUSIC.md)"), "good");
+      }
+      clippySay(L("Bayer Full? Janusz, szanuję klasykę.","Bayer Full? Janusz, I respect the classics."));
+    }
+    if (a === "pause") { state.winamp.playing = false; audio.pause(); }
+    if (a === "next") { state.winamp.track = (state.winamp.track + 1) % PLAYLIST.length; if (state.winamp.playing) { audio.src = PLAYLIST[state.winamp.track].src||""; audio.play().catch(()=>{}); } }
+    if (a === "prev") { state.winamp.track = (state.winamp.track - 1 + PLAYLIST.length) % PLAYLIST.length; if (state.winamp.playing) { audio.src = PLAYLIST[state.winamp.track].src||""; audio.play().catch(()=>{}); } }
+    updateWinampDisplay();
+    // odśwież podświetloną listę bez burzenia całego okna
+    $$(".winamp-track", win).forEach((el, idx) => {
+      el.classList.toggle("playing", idx === state.winamp.track && state.winamp.playing);
+    });
+  }));
+
+  // Spotify buttons (bind via shared helper)
+  bindSpotifyPanel();
+}
+
+// ============ SPOTIFY (PKCE OAuth + currently playing) ============
+let spotifyPollTimer = null;
+let spotifyCurrent = null; // { name, artist }
+
+function renderSpotifyPanel() {
+  if (!SPOTIFY_CLIENT_ID) {
+    return `<div class="wa-spotify off">🎧 ${L("Spotify wyłączony — wklej Client ID w game.js (zobacz MUSIC.md)", "Spotify disabled — paste Client ID in game.js (see MUSIC.md)")}</div>`;
+  }
+  const token = localStorage.getItem("sp_access_token");
+  if (!token) {
+    return `<div class="wa-spotify"><button class="xp-button" id="wa-sp-connect">🎧 ${L("Połącz ze Spotify", "Connect to Spotify")}</button></div>`;
+  }
+  const cur = spotifyCurrent
+    ? `<span style="opacity:0.85">🎧 ${spDeviceId ? L("podłączony", "connected") : L("podgląd", "preview")}</span>`
+    : `<span style="opacity:0.7"><i>${L("Spotify połączony — nic nie gra", "Spotify connected — nothing playing")}</i></span>`;
+
+  let controls = "";
+  if (spPremiumError) {
+    controls = `<div style="font-size:10px;margin-top:3px;color:#ffd">⚠ ${L("Wymaga Premium do odtwarzania w grze", "Premium required for in-game playback")}</div>`;
+  } else if (spDeviceId) {
+    const playing = spPlayerState && !spPlayerState.paused;
+    controls = `<div class="wa-sp-controls">
+      <button id="wa-sp-prev" title="${L("Poprzedni","Previous")}">⏮</button>
+      ${playing
+        ? `<button id="wa-sp-pause" title="${L("Pauza","Pause")}">⏸</button>`
+        : `<button id="wa-sp-play" title="${L("Odtwarzaj","Play")}">▶</button>`}
+      <button id="wa-sp-next" title="${L("Następny","Next")}">⏭</button>
+      <button id="wa-sp-transfer" title="${L("Przenieś tu odtwarzanie","Transfer playback here")}" style="font-size:10px">📡 ${L("Tutaj","Here")}</button>
+    </div>`;
+  } else {
+    controls = `<div style="font-size:10px;margin-top:3px;opacity:0.8">⏳ ${L("Inicjalizacja Web Player...", "Initializing Web Player...")}</div>`;
+  }
+
+  return `<div class="wa-spotify on">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+      <div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎧 ${cur}</div>
+      <button class="xp-button" id="wa-sp-logout" style="font-size:10px;padding:1px 6px">${L("Rozłącz","Disconnect")}</button>
+    </div>
+    ${controls}
+  </div>`;
+}
+
+// PKCE helpers
+function spRandStr(len) {
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, b => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[b%62]).join("");
+}
+async function spSha256B64(s) {
+  const data = new TextEncoder().encode(s);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+
+async function spotifyLogin() {
+  if (!SPOTIFY_CLIENT_ID) return toast("Wklej Client ID w game.js (zobacz MUSIC.md)", "bad");
+  const verifier = spRandStr(64);
+  const challenge = await spSha256B64(verifier);
+  localStorage.setItem("sp_verifier", verifier);
+  const url = new URL("https://accounts.spotify.com/authorize");
+  url.searchParams.set("client_id", SPOTIFY_CLIENT_ID);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("redirect_uri", SPOTIFY_REDIRECT_URI);
+  url.searchParams.set("scope", SPOTIFY_SCOPES);
+  url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("code_challenge", challenge);
+  window.location.href = url.toString();
+}
+
+function spotifyLogout() {
+  localStorage.removeItem("sp_access_token");
+  localStorage.removeItem("sp_refresh_token");
+  localStorage.removeItem("sp_token_expires");
+  if (spotifyPollTimer) clearInterval(spotifyPollTimer);
+  spotifyCurrent = null;
+  if ($(".xp-window[data-id='winamp']")) { closeWindow("winamp"); openWinamp(); }
+  toast(L("Rozłączono ze Spotify.","Disconnected from Spotify."), "");
+}
+
+async function spotifyExchangeCode(code) {
+  const verifier = localStorage.getItem("sp_verifier");
+  if (!verifier) return;
+  const body = new URLSearchParams({
+    client_id: SPOTIFY_CLIENT_ID,
+    grant_type: "authorization_code",
+    code, redirect_uri: SPOTIFY_REDIRECT_URI,
+    code_verifier: verifier,
+  });
+  try {
+    const r = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    const data = await r.json();
+    if (data.access_token) {
+      localStorage.setItem("sp_access_token", data.access_token);
+      localStorage.setItem("sp_refresh_token", data.refresh_token || "");
+      localStorage.setItem("sp_token_expires", String(Date.now() + (data.expires_in*1000)));
+      localStorage.removeItem("sp_verifier");
+      toast(L("✓ Połączono ze Spotify!","✓ Connected to Spotify!"), "good");
+      spotifyStartPolling();
+    } else {
+      toast("⚠ Spotify: " + (data.error_description||data.error||"unknown"), "bad");
+    }
+  } catch (e) { toast("⚠ Spotify: błąd sieci", "bad"); }
+  // Clean URL
+  const url = new URL(window.location);
+  url.searchParams.delete("code"); url.searchParams.delete("state");
+  window.history.replaceState({}, "", url.pathname);
+}
+
+async function spotifyRefresh() {
+  const rt = localStorage.getItem("sp_refresh_token");
+  if (!rt) return false;
+  const body = new URLSearchParams({
+    client_id: SPOTIFY_CLIENT_ID,
+    grant_type: "refresh_token",
+    refresh_token: rt,
+  });
+  try {
+    const r = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    const data = await r.json();
+    if (data.access_token) {
+      localStorage.setItem("sp_access_token", data.access_token);
+      if (data.refresh_token) localStorage.setItem("sp_refresh_token", data.refresh_token);
+      localStorage.setItem("sp_token_expires", String(Date.now() + (data.expires_in*1000)));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+async function spotifyFetchCurrent() {
+  let token = localStorage.getItem("sp_access_token");
+  if (!token) return;
+  const exp = +localStorage.getItem("sp_token_expires") || 0;
+  if (Date.now() > exp - 30000) {
+    const ok = await spotifyRefresh();
+    if (!ok) return;
+    token = localStorage.getItem("sp_access_token");
+  }
+  try {
+    const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+      headers: { "Authorization": "Bearer " + token },
+    });
+    if (r.status === 204) { spotifyCurrent = null; }
+    else if (r.ok) {
+      const data = await r.json();
+      if (data && data.item) {
+        spotifyCurrent = {
+          name: data.item.name,
+          artist: (data.item.artists||[]).map(a=>a.name).join(", "),
+        };
+      } else spotifyCurrent = null;
+    } else if (r.status === 401) {
+      const ok = await spotifyRefresh();
+      if (!ok) spotifyLogout();
+    }
+  } catch (e) {}
+  refreshSpotifyPanel();
+}
+
+function spotifyStartPolling() {
+  if (spotifyPollTimer) clearInterval(spotifyPollTimer);
+  spotifyFetchCurrent();
+  spotifyPollTimer = setInterval(spotifyFetchCurrent, 15000);
+}
+
+// On page load: resume session if token already exists.
+// Token exchange is handled by /spotify-callback.html (dedicated subpage).
+(function spotifyBoot() {
+  if (!SPOTIFY_CLIENT_ID) return;
+  // Toast po świeżym połączeniu (flag ustawiany przez spotify-callback.html)
+  if (localStorage.getItem("sp_just_connected") === "1") {
+    localStorage.removeItem("sp_just_connected");
+    setTimeout(() => {
+      if (typeof toast === "function") toast(L("✓ Połączono ze Spotify!","✓ Connected to Spotify!"), "good");
+    }, 800);
+  }
+  if (localStorage.getItem("sp_access_token")) {
+    spotifyStartPolling();
+    loadSpotifySDK();
+  }
+})();
+
+// ============ SPOTIFY WEB PLAYBACK SDK (Premium only) ============
+let spPlayer = null;
+let spDeviceId = null;
+let spPlayerState = null; // { paused, track }
+let spPremiumError = false;
+
+function loadSpotifySDK() {
+  if (window.Spotify || document.getElementById("spotify-sdk")) {
+    if (window.Spotify) initSpotifyPlayer();
+    return;
+  }
+  window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
+  const s = document.createElement("script");
+  s.id = "spotify-sdk";
+  s.src = "https://sdk.scdn.co/spotify-player.js";
+  document.head.appendChild(s);
+}
+
+function initSpotifyPlayer() {
+  const token = localStorage.getItem("sp_access_token");
+  if (!token || !window.Spotify) return;
+  spPlayer = new window.Spotify.Player({
+    name: "Winamp - KSeF Game",
+    getOAuthToken: cb => cb(localStorage.getItem("sp_access_token")),
+    volume: 0.5,
+  });
+
+  spPlayer.addListener("ready", ({ device_id }) => {
+    spDeviceId = device_id;
+    toast(L("🎧 Winamp gotowy jako urządzenie Spotify","🎧 Winamp ready as a Spotify device"), "good");
+    refreshSpotifyPanel();
+  });
+  spPlayer.addListener("not_ready", () => { spDeviceId = null; });
+  spPlayer.addListener("player_state_changed", state => {
+    if (!state) { spPlayerState = null; return; }
+    spPlayerState = {
+      paused: state.paused,
+      track: state.track_window.current_track,
+    };
+    spotifyCurrent = {
+      name: spPlayerState.track.name,
+      artist: spPlayerState.track.artists.map(a=>a.name).join(", "),
+    };
+    refreshSpotifyPanel();
+  });
+  spPlayer.addListener("initialization_error", ({message}) => { console.error("SP init", message); });
+  spPlayer.addListener("authentication_error", ({message}) => { console.error("SP auth", message); spotifyLogout(); });
+  spPlayer.addListener("account_error", ({message}) => {
+    spPremiumError = true;
+    toast(L("⚠ Spotify SDK wymaga konta Premium do odtwarzania.","⚠ Spotify SDK requires a Premium account for playback."), "bad");
+    refreshSpotifyPanel();
+  });
+
+  spPlayer.connect();
+}
+
+async function spotifyTransferPlayback() {
+  if (!spDeviceId) return toast(L("Urządzenie nie gotowe.","Device not ready."), "bad");
+  const token = localStorage.getItem("sp_access_token");
+  await fetch("https://api.spotify.com/v1/me/player", {
+    method: "PUT",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ device_ids: [spDeviceId], play: true }),
+  });
+  toast(L("🎶 Przeniesiono odtwarzanie do Winampa.","🎶 Playback transferred to Winamp."), "good");
+}
+
+async function spotifyPlay() {
+  if (spPremiumError) return toast(L("Wymagane konto Spotify Premium.","Spotify Premium account required."), "bad");
+  if (!spPlayer) return toast(L("Player nie zainicjalizowany.","Player not initialized."), "bad");
+  // If nothing playing on this device, transfer first
+  const s = await spPlayer.getCurrentState();
+  if (!s) {
+    await spotifyTransferPlayback();
+  } else {
+    await spPlayer.resume();
+  }
+}
+async function spotifyPause() { if (spPlayer) await spPlayer.pause(); }
+async function spotifyNext() { if (spPlayer) await spPlayer.nextTrack(); }
+async function spotifyPrev() { if (spPlayer) await spPlayer.previousTrack(); }
+
+function refreshSpotifyPanel() {
+  const panel = $("#wa-spotify-panel");
+  if (panel) { panel.innerHTML = renderSpotifyPanel(); bindSpotifyPanel(); }
+  updateWinampDisplay();
+}
+
+function bindSpotifyPanel() {
+  const sBtn = $("#wa-sp-connect"); if (sBtn) sBtn.addEventListener("click", spotifyLogin);
+  const sLogout = $("#wa-sp-logout"); if (sLogout) sLogout.addEventListener("click", spotifyLogout);
+  const sPlay = $("#wa-sp-play"); if (sPlay) sPlay.addEventListener("click", spotifyPlay);
+  const sPause = $("#wa-sp-pause"); if (sPause) sPause.addEventListener("click", spotifyPause);
+  const sNext = $("#wa-sp-next"); if (sNext) sNext.addEventListener("click", spotifyNext);
+  const sPrev = $("#wa-sp-prev"); if (sPrev) sPrev.addEventListener("click", spotifyPrev);
+  const sTransfer = $("#wa-sp-transfer"); if (sTransfer) sTransfer.addEventListener("click", spotifyTransferPlayback);
+}
+
+// ============ SAPER ============
+function openSaper() {
+  const W = 9, H = 9, MINES = 10;
+  const body = `
+    <div class="saper-body">
+      <div class="saper-header">
+        <div class="saper-counter" id="sp-mines">${String(MINES).padStart(3,"0")}</div>
+        <button class="xp-button" id="sp-reset">🙂</button>
+        <div class="saper-counter" id="sp-time">000</div>
+      </div>
+      <div class="saper-grid" id="sp-grid" style="grid-template-columns:repeat(${W},20px)"></div>
+    </div>`;
+  createWindow({ id: "saper", title: t("win_saper"), icon: "💣", width: 220, height: 260, body });
+
+  const grid = $("#sp-grid");
+  let cells = [];
+  function init() {
+    cells = Array.from({length:W*H}, () => ({mine:false, rev:false, n:0}));
+    // place mines
+    let placed = 0;
+    while (placed < MINES) {
+      const i = rand(0, W*H-1);
+      if (!cells[i].mine) { cells[i].mine = true; placed++; }
+    }
+    // count neighbors
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+      let n = 0;
+      for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+        const nx=x+dx, ny=y+dy;
+        if (nx<0||nx>=W||ny<0||ny>=H) continue;
+        if (cells[ny*W+nx].mine) n++;
+      }
+      cells[y*W+x].n = n;
+    }
+    render();
+  }
+  function render() {
+    grid.innerHTML = "";
+    cells.forEach((c,i) => {
+      const el = document.createElement("div");
+      el.className = "saper-cell";
+      if (c.rev) {
+        el.classList.add("revealed");
+        if (c.mine) { el.classList.add("mine"); el.textContent = "💣"; }
+        else if (c.n > 0) { el.textContent = c.n; el.dataset.n = c.n; }
+      }
+      el.addEventListener("click", () => reveal(i));
+      grid.appendChild(el);
+    });
+  }
+  function reveal(i) {
+    if (cells[i].rev) return;
+    cells[i].rev = true;
+    if (cells[i].mine) {
+      cells.forEach(c => { if (c.mine) c.rev = true; });
+      adjust("stress", +10);
+      unlock("saper_boom");
+      toast(L("💥 Boom. Saper znowu wygrał.","💥 Boom. Minesweeper wins again."), "bad");
+    } else if (cells[i].n === 0) {
+      // flood
+      const x=i%W, y=Math.floor(i/W);
+      for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+        const nx=x+dx, ny=y+dy;
+        if (nx<0||nx>=W||ny<0||ny>=H) continue;
+        reveal(ny*W+nx);
+      }
+    }
+    render();
+  }
+  $("#sp-reset").addEventListener("click", init);
+  init();
+}
+
+// ============ TELEFON / INFOLINIA ============
+function openTelefon() {
+  const body = `
+    <div class="dialog-body">
+      <div class="dialog-icon">📞</div>
+      <p><b>${L("Infolinia KSeF: 222-333-444", "KSeF Helpline: 222-333-444")}</b></p>
+      <p style="font-size:11px;color:#666">${L("Opłata wg cennika operatora", "Charged at operator's standard rate")}</p>
+      <div class="dialog-buttons">
+        <button class="xp-button primary" id="tel-call">${L("Zadzwoń", "Call")}</button>
+        <button class="xp-button" onclick="closeWindow('telefon')">${t("btn_cancel")}</button>
+      </div>
+    </div>`;
+  createWindow({ id: "telefon", title: t("win_telefon"), icon: "📞", width: 300, height: 200, body });
+  $("#tel-call").addEventListener("click", () => {
+    closeWindow("telefon");
+    unlock("phone_hell");
+    toast(L("📞 Łączenie z infolinią...", "📞 Connecting to helpline..."), "");
+    advanceTime(2);
+    setTimeout(() => {
+      toast(L("🎵 Proszę czekać na połączenie z konsultantem. Szacowany czas: 47 minut.", "🎵 Please wait to be connected with a consultant. Estimated time: 47 minutes."), "");
+      adjust("patience", -15);
+      advanceTime(30);
+    }, 1500);
+    setTimeout(() => {
+      toast(L("☎️ 'Numer, z którym próbujesz się połączyć jest chwilowo niedostępny.' *klik*", "☎️ 'The number you are trying to reach is temporarily unavailable.' *click*"), "bad");
+      adjust("stress", +15); adjust("patience", -10);
+      clippySay(L("Infolinia KSeF? Odwaga, Janusz. Prawdziwa odwaga.", "KSeF helpline? Brave, Janusz. Truly brave."));
+    }, 5000);
+  });
+}
+
+// ============ AUTOMAT Z KAWĄ ============
+const DRINKS = [
+  { id: "esp",  namePl: "Espresso",                namePl2: "Espresso",            nameEn: "Espresso",                  notePl: "Mocna. Budzi z martwych.",                                            noteEn: "Strong. Wakes the dead.",                            icon: "☕", price: 3.50,  stress: -8,  patience: +5,  alco: false },
+  { id: "cap",  namePl: "Cappuccino",              nameEn: "Cappuccino",                                                                                                                                                                                                                          notePl: "Z pianką. Na którą stać tylko w dobre dni.",                            noteEn: "With foam. Affordable only on good days.",          icon: "☕", price: 5.00,  stress: -12, patience: +8,  alco: false },
+  { id: "latte",namePl: "Kawa z mlekiem",          nameEn: "Latte",                                                                                                                                                                                                                                notePl: "Bezpieczna opcja. Jak kodeks pracy.",                                  noteEn: "Safe choice. Like the labor code.",                 icon: "🥛", price: 4.00,  stress: -10, patience: +6,  alco: false },
+  { id: "piwo", namePl: "Piwo (pod ladą)",         nameEn: "Beer (under the counter)",                                                                                                                                                                                                            notePl: "Pani Halinka patrzy krzywo. Ale się nie odezwie.",                     noteEn: "Mrs. Halinka frowns. But won't say a word.",        icon: "🍺", price: 8.00,  stress: -25, patience: +15, alco: true },
+  { id: "wod",  namePl: "Wódeczka (z szufladki)",   nameEn: "Vodka (from the drawer)",                                                                                                                                                                                                              notePl: "Nielegalne w pracy. Ale KSeF też nielegalny moralnie.",               noteEn: "Illegal at work. But KSeF is morally illegal too.", icon: "🍶", price: 12.00, stress: -40, patience: +25, alco: true },
+];
+function drinkName(d) { return currentLang === "en" ? d.nameEn : d.namePl; }
+function drinkNote(d) { return currentLang === "en" ? d.noteEn : d.notePl; }
+function openKawa() {
+  const rows = DRINKS.map(d => `
+    <div class="vending-drink" data-id="${d.id}">
+      <span class="vd-icon">${d.icon}</span>
+      <span class="vd-name">${drinkName(d)}</span>
+      <span class="vd-price">${d.price.toFixed(2).replace(".",",")} ${L("zł","PLN")}</span>
+    </div>`).join("");
+  const body = `
+    <div class="vending-body">
+      <div class="vending-header">
+        <h2>${L("☕ AUTOMAT Z KAWĄ","☕ COFFEE VENDING MACHINE")}</h2>
+        <small>${L("Model: JURA KSeF-Proof 3000","Model: JURA KSeF-Proof 3000")}</small>
+      </div>
+      ${rows}
+      <div class="vending-footer">${L("Wybierz napój. Twoje saldo:","Choose a drink. Your balance:")} <b>${fmtMoney(state.money)}</b></div>
+    </div>`;
+  createWindow({ id: "kawa", title: t("win_kawa"), icon: "☕", width: 340, height: 360, body });
+  $$(".vending-drink", $(".xp-window[data-id='kawa']")).forEach(row => {
+    row.addEventListener("click", () => {
+      const d = DRINKS.find(x => x.id === row.dataset.id);
+      if (state.money < d.price) return toast(L("Brak gotówki.","Out of cash."), "bad");
+      spend(d.price);
+      state.coffeeCount++;
+      let stressDelta = d.stress, patienceDelta = d.patience;
+      // Za dużo kofeiny
+      if (!d.alco && state.coffeeCount >= 4) {
+        stressDelta = +12; patienceDelta = -5;
+        toast(`${d.icon} ${L("Za dużo kofeiny. Ręce drżą. Widzisz piksele między pikselami.","Too much caffeine. Hands shaking. You see pixels between pixels.")}`, "bad");
+      } else if (d.alco) {
+        state.alcoholCount++;
+        unlock("alcoholic");
+        toast(`${d.icon} ${drinkNote(d)}`, "");
+        clippySay(pick(currentLang === "en" ? [
+          "Janusz... at work? Seriously?",
+          "I get it. I really do.",
+          "Peter from IT used to do this too. He's gone now.",
+        ] : [
+          "Janusz... w pracy? Serio?",
+          "Rozumiem. Naprawdę rozumiem.",
+          "Piotr z IT też tak robił. Teraz go nie ma.",
+        ]));
+        // Progresywne zbugowanie systemu
+        applyDrunkLevel(state.alcoholCount);
+      } else {
+        toast(`${d.icon} ${drinkNote(d)}`, "good");
+      }
+      adjust("stress", stressDelta);
+      adjust("patience", patienceDelta);
+      if (state.coffeeCount >= 3) unlock("kawa_3");
+      // refresh saldo
+      closeWindow("kawa"); openKawa();
+    });
+  });
+}
+
+// ============ STAN UPOJENIA (progresywne bugi) ============
+function applyDrunkLevel(n) {
+  const desktop = $("#desktop");
+  if (!desktop) return;
+  // Modulacja dźwięku — coraz bardziej zniekształcony
+  applyDrunkAudio(n);
+  // Stopień 1: tilt + lekkie chwianie
+  if (n >= 1) {
+    desktop.classList.add("drunk-1");
+    toast(L("🍺 Świat się trochę przekrzywił...","🍺 The world tilted a bit..."), "");
+  }
+  // Stopień 2: rozmycie i zwolnienie czasu
+  if (n >= 2) {
+    desktop.classList.add("drunk-2");
+    state.tickRate = 4500;
+    clippySay(L("Janusz, mrugasz nierówno. Jesteś w porządku?","Janusz, you're blinking unevenly. Are you OK?"));
+  }
+  // Stopień 3: podwojenie widzenia (text-shadow)
+  if (n >= 3) {
+    desktop.classList.add("drunk-3");
+    toast(L("🥴 Widzisz dwa kursory. Który jest prawdziwy?","🥴 You see two cursors. Which one is real?"), "bad");
+    // Losowe popupy z bełkotem
+    setTimeout(() => showWindowsError(), 1500);
+  }
+  // Stopień 4: ekran wiruje, bełkot Clippy
+  if (n >= 4) {
+    desktop.classList.add("drunk-4");
+    clippySay(L("Jhanusz... jhak ty się czujsesszsz... ksef.. fakturra... Halinkaaa...","Jhanusz... how do youu feeel... ksef.. invoiccce... Halinkaaa..."));
+    // Random crash popups
+    for (let i = 0; i < 3; i++) {
+      setTimeout(() => showWindowsError(), 1000 + i*1500);
+    }
+  }
+  // Stopień 5: ZAŚNIĘCIE — system się wywala
+  if (n >= 5) {
+    unlock("drunkard");
+    fallAsleep();
+  }
+}
+
+function fallAsleep() {
+  if (state.gameOver) return;
+  // Łańcuch katastrof
+  toast(L("💬 Janusz... zasypia... przy biurku...","💬 Janusz... is falling asleep... at his desk..."), "bad");
+  clippySay(L("Jhanusz? Halooo... Janusz?? *chrapanie*","Jhanusz? Hellooo... Janusz?? *snoring*"));
+
+  // Otwórz losowe okna jako "halucynacje"
+  setTimeout(() => { try { showJavaUpdate(); } catch(e){} }, 400);
+  setTimeout(() => { try { showWindowsError(); } catch(e){} }, 900);
+  setTimeout(() => { try { showWindowsMessenger(); } catch(e){} }, 1400);
+  setTimeout(() => { try { showWindowsError(); } catch(e){} }, 1900);
+
+  // Ekran zaczyna fadować i drżeć
+  const desktop = $("#desktop");
+  if (desktop) {
+    desktop.classList.add("falling-asleep");
+  }
+
+  // Po 4s — totalny crash
+  setTimeout(() => {
+    if (state.gameOver) return;
+    // BSOD ze specjalnym powodem
+    ending("bsod", L(
+      "FATAL_EXCEPTION_NOT_HANDLED — KSEF.SYS\n*** Janusz zasnął przy biurku ***\nFaktura niewysłana. Halinka czeka.\n5 piw to za dużo nawet na Janusza.",
+      "FATAL_EXCEPTION_NOT_HANDLED — KSEF.SYS\n*** Janusz fell asleep at his desk ***\nInvoice not sent. Halinka is waiting.\n5 beers is too much even for Janusz."
+    ));
+  }, 4500);
+}
+
+// ============ KOSZ ============
+const TRASH_FILES = [
+  { id: "hope",   namePl: "nadzieja.exe",                namePl2: "nadzieja.exe",     nameEn: "hope.exe",                       size: "4 KB",   datePl: "usunięte wczoraj",     dateEn: "deleted yesterday",          notePl: "Plik niemożliwy do odzyskania.",                                          noteEn: "File impossible to recover." },
+  { id: "pat",    namePl: "cierpliwosc_janusza.dll",     nameEn: "janusz_patience.dll",                                                       size: "12 KB",  datePl: "usunięte 2 goń. temu",  dateEn: "deleted 2 hrs ago",          notePl: "Konflikt z kseF.sys.",                                                    noteEn: "Conflict with kseF.sys." },
+  { id: "backup", namePl: "kopia_kopia_FINAL(2).zip",   nameEn: "backup_backup_FINAL(2).zip",                                                size: "847 KB", datePl: "usunięte w 2024",      dateEn: "deleted in 2024",            notePl: "Nikt już nie wie co jest w środku.",                                       noteEn: "Nobody knows what's inside anymore." },
+  { id: "plan",   namePl: "plan_na_zycie_v3.doc",        nameEn: "life_plan_v3.doc",                                                          size: "15 KB",  datePl: "usunięte rok temu",    dateEn: "deleted a year ago",         notePl: "Punkt 1: Przeżyć do emerytury. Punkt 2: — brak —",                          noteEn: "Point 1: Survive until retirement. Point 2: — none —" },
+  { id: "manual", namePl: "KSeF_instrukcja_v1.pdf",      nameEn: "KSeF_manual_v1.pdf",                                                        size: "47 MB",  datePl: "usunięte z wściekłości",dateEn: "deleted in rage",            notePl: "Zbędny. Nic się z niego nie dowiedziałeś.",                                  noteEn: "Useless. Learned nothing from it." },
+  { id: "photos", namePl: "zdjecia_z_wakacji_2019.jpg",  nameEn: "vacation_photos_2019.jpg",                                                  size: "32 MB", datePl: "usunięte dla miejsca",  dateEn: "deleted for space",          notePl: "Pamiątka z lepszych czasów.",                                              noteEn: "Souvenir from better times." },
+  { id: "motiv",  namePl: "motywacja_do_pracy.txt",      nameEn: "work_motivation.txt",                                                       size: "0 B",    datePl: "usunięte 815 razy",    dateEn: "deleted 815 times",          notePl: "Plik pusty. Jak zwykle.",                                                 noteEn: "Empty file. As usual." },
+  { id: "emig",   namePl: "projekt_emigracja_v47.xlsx",  nameEn: "emigration_project_v47.xlsx",                                              size: "284 KB", datePl: "usunięte chwilę temu", dateEn: "deleted a moment ago",       notePl: "ID dzieci, numer paszportu, bilet Lot → BER. Tylko na wszelki wypadek.", noteEn: "Kids' IDs, passport number, LOT → BER ticket. Just in case." },
+];
+function trashName(f) { return currentLang === "en" ? f.nameEn : f.namePl; }
+function trashDate(f) { return currentLang === "en" ? f.dateEn : f.datePl; }
+function trashNote(f) { return currentLang === "en" ? f.noteEn : f.notePl; }
+function openKosz() {
+  const rows = TRASH_FILES.map((f,i)=>`
+    <div class="mail-row" data-i="${i}">
+      <span>🗑️</span><span>${trashName(f)}</span><span>${trashDate(f)}</span><span>${f.size}</span>
+    </div>`).join("");
+  const body = `
+    <div class="menu-bar"><span>${L("Plik","File")}</span><span>${L("Edycja","Edit")}</span><span>${L("Widok","View")}</span><span>${L("Pomoc","Help")}</span></div>
+    <div class="mail-body">
+      <div style="background:#ece9d8;padding:4px 8px;font-size:11px;border-bottom:1px solid #aca899"><b>${L("Opróżnij Kosz","Empty Recycle Bin")}</b></div>
+      <div class="mail-list">${rows}</div>
+      <div class="mail-view" id="kosz-view" style="min-height:80px"><i>${L("Wybierz plik aby zobaczyć szczegóły.","Select a file to see details.")}</i></div>
+    </div>
+    <div class="status-bar">${L("8 obiektów | Rozmiar: 854 MB | Nie da się usunąć","8 items | Size: 854 MB | Cannot be deleted")}</div>`;
+  createWindow({ id: "kosz", title: t("win_kosz"), icon: "🗑️", width: 520, height: 360, body });
+  const win = $(".xp-window[data-id='kosz']");
+  $$(".mail-row", win).forEach(r => r.addEventListener("click", () => {
+    const f = TRASH_FILES[+r.dataset.i];
+    $("#kosz-view").innerHTML = `<b>${trashName(f)}</b><br><span style="color:#666">${trashDate(f)} · ${f.size}</span><hr style="margin:6px 0">${trashNote(f)}`;
+    if (f.id === "emig") {
+      clippySay(L("Projekt emigracji? Janusz, wszystko u ciebie w porządku?","Emigration project? Janusz, are you OK?"));
+      adjust("stress", +3);
+    }
+  }));
+}
+
+// ============ EKSPLORATOR PLIKÓW ============
+const FILES = [
+  { namePl: "faktura_wzor_2019.doc",                  nameEn: "invoice_template_2019.doc",         icon: "📄", onOpen: () => toast(L("Plik uszkodzony. Microsoft Word nie mógł go otworzyć. Prawdopodobnie wirus.","File corrupted. Microsoft Word couldn't open it. Probably a virus."), "bad") },
+  { namePl: "zdjecia_z_majowki.zip",                  nameEn: "may_picnic_photos.zip",             icon: "🗜️", onOpen: () => toast(L("Zdjęcia z majówki 2004. Nie chcesz tego oglądać.","May picnic 2004 photos. You don't want to see this."), "") },
+  { namePl: "hasla.txt",                              nameEn: "passwords.txt",                     icon: "📝", onOpen: () => { clippySay(L("Trzymasz hasła w pliku hasla.txt? Janusz... 🤦","Storing passwords in passwords.txt? Janusz... 🤦")); adjust("stress", -3); } },
+  { namePl: "PIT-37_v28_FINAL_OSTATECZNA_naprawde.pdf", nameEn: "PIT-37_v28_FINAL_FOR-REAL.pdf",      icon: "📕", onOpen: () => toast(L("Plik wymaga Acrobat Reader 4.0.","File requires Acrobat Reader 4.0."), "") },
+  { namePl: "DISCO_POLO_2003.mp3",                    nameEn: "DISCO_POLO_2003.mp3",               icon: "🎵", onOpen: () => { openWinamp(); state.winamp.playing = true; } },
+  { namePl: "KSeF_instrukcja.pdf (47 MB)",            nameEn: "KSeF_manual.pdf (47 MB)",           icon: "📕", onOpen: () => toast(L("Otwieranie... (to może zająć 14 minut)","Opening... (this may take 14 minutes)"), "") },
+  { namePl: "deklaracja_milosci_do_krysi.txt",        nameEn: "love_letter_to_krysia.txt",         icon: "💌", onOpen: () => { clippySay(L("Awww 🥺","Awww 🥺")); adjust("stress", -5); } },
+];
+function fileName(f) { return currentLang === "en" ? f.nameEn : f.namePl; }
+function openEksplorator(which) {
+  const title = which === "mojkomputer" ? t("win_mojkomputer") : t("win_mojedokumenty");
+  const body = `
+    <div class="menu-bar"><span>${L("Plik","File")}</span><span>${L("Edycja","Edit")}</span><span>${L("Widok","View")}</span><span>${L("Ulubione","Favorites")}</span><span>${L("Narzędzia","Tools")}</span><span>${L("Pomoc","Help")}</span></div>
+    <div class="fe-body">
+      <div class="fe-sidebar">
+        <h4>${L("Zadania systemu","System Tasks")}</h4>
+        <div>🖥️ ${L("Wyświetl informacje o systemie","View system information")}</div>
+        <div>➕ ${L("Dodaj lub usuń programy","Add or remove programs")}</div>
+        <div>⚙️ ${L("Zmień ustawienie","Change a setting")}</div>
+      </div>
+      <div class="fe-list" id="fe-list"></div>
+    </div>
+    <div class="status-bar">${L("Obiektów","Items")}: ${FILES.length}</div>`;
+  createWindow({ id: "eksplorator", title, icon: "📁", width: 560, height: 400, body });
+  const list = $("#fe-list");
+  FILES.forEach((f,i) => {
+    const el = document.createElement("div");
+    el.className = "fe-file";
+    el.innerHTML = `<span class="fe-icon">${f.icon}</span><span class="fe-name">${fileName(f)}</span>`;
+    el.addEventListener("dblclick", () => f.onOpen && f.onOpen());
+    list.appendChild(el);
+  });
+}
+
+// ============ CLIPPY ============
+const CLIPPY_LINES_PL = [
+  "Wygląda na to, że próbujesz wystawić fakturę. Może potrzebujesz... psychologa?",
+  "Czy wiesz, że w 2003 roku ludzie wystawiali faktury na papierze? Tak po prostu?",
+  "Pomogę ci! Żartowałem. Nie pomogę.",
+  "Spróbuj wyłączyć i włączyć ponownie. Swoje życie, znaczy.",
+  "KSeF czy zdrowie psychiczne — wybór należy do ciebie.",
+  "Żona dzwoniła. Nie odebrałem. Trzymam kciuki.",
+  "Pamiętaj: oddychaj. Głęboko. Jak rozdzielczość monitora.",
+];
+const CLIPPY_LINES_EN = [
+  "Looks like you're trying to issue an invoice. Maybe you need... a therapist?",
+  "Did you know in 2003 people issued invoices on paper? Just like that?",
+  "I'll help you! Just kidding. I won't.",
+  "Try turning it off and on again. Your life, I mean.",
+  "KSeF or mental health — the choice is yours.",
+  "Your wife called. I didn't pick up. Fingers crossed.",
+  "Remember: breathe. Deeply. Like the monitor's resolution.",
+];
+function clippyLines() { return currentLang === "en" ? CLIPPY_LINES_EN : CLIPPY_LINES_PL; }
+function clippySay(text) {
+  const bubble = $("#clippy-bubble");
+  const c = $("#clippy");
+  c.classList.remove("hidden");
+  bubble.textContent = text;
+  clearTimeout(clippySay._t);
+  clippySay._t = setTimeout(() => { bubble.textContent = ""; }, 7000);
+}
+let clippyClicks = 0;
+$("#clippy").addEventListener("click", () => {
+  clippySay(pick(clippyLines()));
+  clippyClicks++;
+  if (clippyClicks >= 5) unlock("clicker");
+});
+
+// ============ FAKE POPUPS (Java, Messenger, Windows Error) ============
+function showJavaUpdate() {
+  const v = rand(420, 487);
+  showPopup({
+    title: "Java Update Available",
+    iconEmoji: "☕",
+    cls: "java",
+    body: L(
+      `<b>JAVA NIE ODPUŚCI!</b><br>A new version of Java is available!<br>Java 8 Update ${v}<br><br>Na Twoim komputerze jest już ${v-1} wersji Javy.<br>Chcesz mieć ${v}?`,
+      `<b>JAVA NEVER GIVES UP!</b><br>A new version of Java is available!<br>Java 8 Update ${v}<br><br>You already have ${v-1} versions of Java installed.<br>Want ${v}?`
+    ),
+    buttons: [
+      { label: L("Zainstaluj wszędzie","Install everywhere"), primary: true, onClick: () => { adjust("patience", -8); toast(L("☕ Instaluje się 47 minut...","☕ Installing for 47 minutes..."), "bad"); advanceTime(15); }},
+      { label: L("NIE. TERAZ.","NO. NOW."), onClick: () => { adjust("stress", +2); toast(L("Java pyta znowu za 4 minuty.","Java will ask again in 4 minutes."), ""); }},
+    ]
+  });
+}
+
+function showWindowsMessenger() {
+  showPopup({
+    title: "Windows Messenger",
+    iconEmoji: "⚠️",
+    cls: "messenger",
+    body: L(
+      `<b>UWAGA! Twój komputer jest zagrożony!</b><br><br>Kliknij tutaj aby naprawić:<br><a style="color:#0000ee;text-decoration:underline">www.totalnie-nie-wirus.com.pl</a><br><br><i style="font-size:11px;color:#666">(Ta wiadomość została wysłana przez Windows Messenger Service.<br>Nie mamy pojęcia dlaczego Microsoft to umożliwił.<br>Ale w sumie oni też tego nie zrobili KSeF... a nie, czekaj, to nie oni.)</i>`,
+      `<b>WARNING! Your computer is at risk!</b><br><br>Click here to fix:<br><a style="color:#0000ee;text-decoration:underline">www.totally-not-a-virus.com</a><br><br><i style="font-size:11px;color:#666">(This message was sent via Windows Messenger Service.<br>We have no idea why Microsoft enabled this.<br>Then again, they didn't make KSeF either... oh wait, that wasn't them.)</i>`
+    ),
+    buttons: [
+      { label: L("Kliknij link","Click the link"), primary: true, onClick: () => { adjust("stress", +20); toast(L("💥 Wirus zainstalowany. Komputer zwalnia.","💥 Virus installed. Computer slowing down."), "bad"); state.tickRate = 2200; }},
+      { label: t("btn_close"), onClick: () => adjust("patience", +1) },
+    ]
+  });
+}
+
+function showWindowsError(msg) {
+  const codes = ["KSEF_IS_A_DUMPSTER_FIRE", "STACK_OVERFLOW_AT_DEDLINE", "INVOICE_NOT_FOUND", "PROFIL_ZAUFANY_NOT_TAKE_TRUST", "URZAD.DLL_MISSING"];
+  showPopup({
+    title: "Microsoft Windows",
+    iconEmoji: "❌",
+    cls: "error",
+    body: L(
+      `<b>Program KSeF.exe wykonał niedozwoloną operację i zostanie zamknięty.</b><br><br>Jeśli problem będzie się powtarzał, skontaktuj się z Ministerstwem Finansów (czas oczekiwania: 247 minut).<br><br><span style="font-family:monospace;font-size:11px">Kod błędu: ${pick(codes)}<br>Moduł: faktura.dll<br>Offset: 0xDEAD</span>`,
+      `<b>Program KSeF.exe performed an illegal operation and will be shut down.</b><br><br>If this problem persists, contact the Ministry of Finance (wait time: 247 minutes).<br><br><span style="font-family:monospace;font-size:11px">Error code: ${pick(codes)}<br>Module: invoice.dll<br>Offset: 0xDEAD</span>`
+    ),
+    buttons: [
+      { label: "OK", primary: true, onClick: () => { adjust("stress", +12); }},
+      { label: t("btn_close"), onClick: () => adjust("stress", +5) },
+    ]
+  });
+}
+
+// ============ RANDOM EVENTS ============
+const EVENTS = [
+  { min: 15, fn: () => { toast(L("🔔 <b>Aktualizacje systemu Windows</b><br>Zainstalować teraz? (potrwa 47 minut)","🔔 <b>Windows Updates</b><br>Install now? (will take 47 minutes)"), "bad"); adjust("patience", -3); } },
+  { min: 30, fn: () => { toast(L("📞 <b>Telemarketer:</b> Witam, dzwonię w sprawie pożyczki...","📞 <b>Telemarketer:</b> Hello, calling about a loan..."), ""); adjust("stress", +5); adjust("patience", -5); } },
+  { min: 45, fn: () => { toast(L("🚪 <b>Sąsiad puka:</b> 'Panie Januszu, a pan ma może śrubokręt?'","🚪 <b>Neighbor knocks:</b> 'Mr. Janusz, do you happen to have a screwdriver?'"), ""); adjust("patience", -4); } },
+  { min: 70, fn: () => { toast(L("👦 <b>Syn:</b> 'TATA DAJ NA ROBUKSY!!! WSZYSCY MAJĄ!'","👦 <b>Son:</b> 'DAD GIMME ROBUX!!! EVERYONE HAS THEM!'"), ""); adjust("stress", +6); } },
+  { min: 90, fn: () => { toast(L("📬 <b>ZUS</b> przysłał kolejne pismo. Otwórz pocztę.","📬 <b>Social Security</b> sent another letter. Check your email."), "bad"); adjust("stress", +8); MAIL_INBOX[2].unread = true; } },
+  { min: 110, fn: () => { toast(L("💾 <b>Dysk C: 98% pełny.</b> System może działać wolniej.","💾 <b>Disk C: 98% full.</b> System may run slower."), "bad"); adjust("patience", -3); } },
+  { min: 130, fn: () => { toast(L("🐛 <b>Wykryto wirusa:</b> NIE_KLIKAJ.exe. Antywirus pyta co robić.","🐛 <b>Virus detected:</b> DO_NOT_CLICK.exe. Antivirus asks what to do."), "bad"); adjust("stress", +8); } },
+  { min: 160, fn: () => { clippySay(L("Wygląda na to, że czas mija. A ty... dalej tu siedzisz.","Looks like time is passing. And you... are still sitting here.")); adjust("stress", +3); } },
+  { min: 200, fn: () => { toast(L("☎️ <b>Żona dzwoni po raz 7.</b>","☎️ <b>Wife calling for the 7th time.</b>"), "bad"); adjust("stress", +10); adjust("patience", -5); } },
+  { min: 250, fn: () => { toast(L("⚡ <b>Blackout!</b> Prąd mignął. Niezapisane dane... no cóż.","⚡ <b>Blackout!</b> Power flickered. Unsaved data... oh well."), "bad"); adjust("stress", +15); } },
+  { min: 25,  fn: () => showJavaUpdate() },
+  { min: 80,  fn: () => showJavaUpdate() },
+  { min: 140, fn: () => showWindowsMessenger() },
+  { min: 175, fn: () => showWindowsError() },
+  { min: 220, fn: () => showJavaUpdate() },
+];
+
+function processEvents() {
+  EVENTS.forEach((e, i) => {
+    if (state.gameMinutes >= e.min && !state.events.fired.has(i)) {
+      state.events.fired.add(i);
+      e.fn();
+    }
+  });
+  // Random clippy
+  if (Date.now() - state.clippyLast > 45000 && Math.random() < 0.3) {
+    state.clippyLast = Date.now();
+    clippySay(pick(clippyLines()));
+  }
+}
+
+// ============ MICROPHONE (optional detection) ============
+async function setupMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new AudioContext();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    setInterval(() => {
+      analyser.getByteFrequencyData(data);
+      const avg = data.reduce((a,b)=>a+b,0)/data.length;
+      if (avg > 60) {
+        adjust("stress", +2);
+        if (Math.random() < 0.3) clippySay(L("Krzyczysz na komputer? Nie pomoże. Ale rozumiem.","Yelling at the computer? Won't help. But I understand."));
+      }
+    }, 2000);
+  } catch (e) {
+    // silently ignore
+  }
+}
+
+// ============ GAME LOOP ============
+let zenTicks = 0;
+function gameTick() {
+  if (!state.running || state.gameOver) return;
+  advanceTime(1);
+  // natural drift
+  if (Math.random() < 0.3) adjust("patience", -1);
+  if (Math.random() < 0.2) adjust("stress", +1);
+  if (state.stress < 10) { zenTicks++; if (zenTicks >= 10) unlock("zen"); }
+  else zenTicks = 0;
+  processEvents();
+}
+
+// ============ START SEQUENCE ============
+function startGame() {
+  $("#intro-screen").classList.add("hidden");
+  $("#desktop").classList.remove("hidden");
+  renderDesktopIcons();
+  renderStartMenu();
+  initQuests();
+  refreshHUD();
+  state.running = true;
+  state.startedAt = Date.now();
+  setInterval(gameTick, state.tickRate);
+  setTimeout(() => {
+    $("#clippy").classList.remove("hidden");
+    clippySay(L("Witaj w Windows XP! Wygląda na to, że próbujesz ogarnąć KSeF. Powodzenia — będzie ci potrzebne.","Welcome to Windows XP! Looks like you're trying to deal with KSeF. Good luck — you'll need it."));
+  }, 1500);
+  setTimeout(() => toast(L("💬 <b>Żona:</b> 'Pamiętaj o fakturze. I o mleku.'","💬 <b>Wife:</b> 'Remember the invoice. And the milk.'")), 8000);
+}
+
+// ============ BOOT FLOW ============
+window.addEventListener("DOMContentLoaded", () => {
+  // Apply saved language to static elements
+  applyStaticTranslations();
+
+  // Language switcher (intro + start menu)
+  $$("[data-lang-btn]").forEach(b => {
+    b.addEventListener("click", () => setLanguage(b.dataset.langBtn));
+  });
+  const langItem = document.getElementById("sm-lang");
+  if (langItem) langItem.addEventListener("click", () => {
+    setLanguage(currentLang === "pl" ? "en" : "pl");
+    closeStartMenu();
+  });
+
+  // Boot sequence
+  setTimeout(() => {
+    $("#boot-screen").classList.add("hidden");
+    $("#intro-screen").classList.remove("hidden");
+  }, 2200);
+
+  $("#start-game-btn").addEventListener("click", () => {
+    startGame();
+    setupMic();
+  });
+
+  // Start menu
+  $("#start-btn").addEventListener("click", e => {
+    e.stopPropagation();
+    $("#start-menu").classList.contains("hidden") ? openStartMenu() : closeStartMenu();
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#start-menu") && !e.target.closest("#start-btn")) closeStartMenu();
+  });
+
+  // Start menu right column actions
+  $$(".start-column.right .start-item").forEach(it => {
+    it.addEventListener("click", () => {
+      if (it.dataset.app) { closeStartMenu(); openApp(it.dataset.app); }
+    });
+  });
+  $("#shutdown-btn").addEventListener("click", () => ending("bsod", L("PLANOWANE_ZAMKNIECIE_SYSTEMU_PRZEZ_UZYTKOWNIKA","PLANNED_USER_INITIATED_SHUTDOWN")));
+  $("#logoff-btn").addEventListener("click", () => { closeStartMenu(); toast(L("System: Nie ma takiej opcji. Musisz skończyć fakturę.","System: Not an option. You have to finish the invoice."), "bad"); });
+
+  $("#bsod-restart").addEventListener("click", () => location.reload());
+
+  // Desktop click clears selection
+  $("#desktop").addEventListener("click", e => {
+    if (e.target.id === "desktop" || e.target.classList.contains("desktop-icons")) {
+      $$(".desktop-icon").forEach(x => x.classList.remove("selected"));
+    }
+  });
+});

@@ -1,0 +1,15 @@
+{
+  "name": "ksef-symulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KSeF — Symulator Biurokracji (Windows XP desktop game)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

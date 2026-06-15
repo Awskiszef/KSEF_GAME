@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KSeF — Symulator Biurokracji</title>
+  <script type="module" crossorigin src="/assets/main-DgWIDSEI.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/config-B7mXXauJ.js">
+  <link rel="stylesheet" crossorigin href="/assets/main-BKQrFduc.css">
+</head>
+<body>
+
+<!-- Boot screen -->
+<div id="boot-screen" class="boot-screen">
+  <div class="boot-logo">
+    <div class="win-logo">
+      <span class="q1"></span><span class="q2"></span><span class="q3"></span><span class="q4"></span>
+    </div>
+    <div class="boot-text">Microsoft<br><b>Windows</b><sup>XP</sup></div>
+  </div>
+  <div class="boot-bar"><div class="boot-bar-inner"></div></div>
+  <div class="boot-copyright">Copyright © Mikrosoft Corporation</div>
+</div>
+
+<!-- Intro -->
+<div id="intro-screen" class="intro-screen hidden">
+  <div class="intro-box">
+    <h1 id="intro-title">KSeF — Symulator Biurokracji</h1>
+    <p class="subtitle" id="intro-subtitle">Poniedziałek, 8:00 rano. Radom.</p>
+    <p id="intro-p1">Jesteś <b>Januszem Kowalskim</b>, 47 lat. Masz jedno zadanie:</p>
+    <p class="mission" id="intro-mission">Wystawić <b>JEDNĄ</b> e-fakturę przez KSeF przed godziną <b>17:00</b>.</p>
+    <p id="intro-p2">Żona już trzy razy dzwoniła. Syn chce Robuksy. ZUS czeka. Kawa stygnie.</p>
+    <p class="warning" id="intro-warning">Powodzenia.</p>
+    <div class="lang-switch">
+      <span id="intro-lang-label">Język / Language:</span>
+      <button class="lang-btn" data-lang-btn="pl">🇵🇱 PL</button>
+      <button class="lang-btn" data-lang-btn="en">🇬🇧 EN</button>
+    </div>
+    <button id="start-game-btn" class="xp-button primary">Kliknij, żeby zacząć koszmar</button>
+  </div>
+</div>
+
+<!-- Desktop -->
+<div id="desktop" class="desktop hidden">
+
+  <!-- Desktop icons -->
+  <div class="desktop-icons" id="desktop-icons"></div>
+
+  <!-- Status HUD -->
+  <div id="hud" class="hud">
+    <div id="hud-title" style="font-weight:bold;color:#ffe37b;margin-bottom:2px;text-align:center">Nerwy Janusza</div>
+    <div class="hud-item"><span class="hud-label" id="hud-stress-lbl">😰 Stres</span>
+      <div class="bar"><div id="hud-stress" class="bar-fill stress"></div></div>
+    </div>
+    <div class="hud-item"><span class="hud-label" id="hud-patience-lbl">🧘 Cierpl.</span>
+      <div class="bar"><div id="hud-patience" class="bar-fill patience"></div></div>
+    </div>
+    <div class="hud-item"><span class="hud-label" id="hud-money-lbl">💰 Kasa</span><span id="hud-money">2 400 zł</span></div>
+    <div class="hud-item"><span class="hud-label" id="hud-time-lbl">⏰ Czas</span><span id="hud-time">08:00</span></div>
+    <div class="hud-item"><span class="hud-label" id="hud-deadline-lbl" style="color:#ffaaaa">⏳ Deadline</span><span id="hud-deadline" style="color:#ffaaaa">9h 00min</span></div>
+  </div>
+
+  <!-- Lista Zadań Janusza -->
+  <div id="quest-panel" class="quest-panel">
+    <h3 id="quest-title">📋 Lista Zadań Janusza</h3>
+    <div class="quest-list" id="quest-list"></div>
+  </div>
+
+  <!-- Windows container -->
+  <div id="windows-container"></div>
+
+  <!-- Clippy -->
+  <div id="clippy" class="clippy hidden">
+    <div class="clippy-bubble" id="clippy-bubble"></div>
+    <div class="clippy-body" title="Spinaczek Skarbowy">
+      <svg viewBox="0 0 60 80" width="60" height="80">
+        <path d="M15 10 Q15 5 20 5 L40 5 Q45 5 45 10 L45 60 Q45 70 35 70 L25 70 Q18 70 18 62 L18 20 Q18 15 23 15 L37 15 Q40 15 40 18 L40 55"
+          stroke="#888" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="25" cy="28" r="2" fill="#000"/>
+        <circle cx="35" cy="28" r="2" fill="#000"/>
+        <path d="M25 38 Q30 42 35 38" stroke="#000" stroke-width="1.5" fill="none"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toasts" class="toasts"></div>
+
+  <!-- Start menu -->
+  <div id="start-menu" class="start-menu hidden">
+    <div class="start-header">
+      <div class="start-avatar">👨‍💼</div>
+      <div class="start-username" id="start-username">Janusz Kowalski</div>
+    </div>
+    <div class="start-body">
+      <div class="start-column left" id="start-programs"></div>
+      <div class="start-column right">
+        <div class="start-item" data-app="mojedokumenty" id="sm-mojedokumenty">📁 Moje dokumenty</div>
+        <div class="start-item" data-app="mojkomputer" id="sm-mojkomputer">💻 Mój komputer</div>
+        <div class="start-item" id="sm-drukarki">🖨️ Drukarki i faksy</div>
+        <div class="start-item" id="sm-pomoc">❓ Pomoc i obsługa techniczna</div>
+        <div class="start-item" id="sm-szukaj">🔎 Wyszukaj...</div>
+        <div class="start-item" id="sm-uruchom">▶️ Uruchom...</div>
+        <div class="start-item" data-action="toggle-lang" id="sm-lang">🌐 Język / Language</div>
+      </div>
+    </div>
+    <div class="start-footer">
+      <button class="start-footer-btn" id="logoff-btn">🔒 Wyloguj</button>
+      <button class="start-footer-btn" id="shutdown-btn">⏻ Wyłącz komputer</button>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div id="taskbar" class="taskbar">
+    <button id="start-btn" class="start-button">
+      <span class="start-flag">⊞</span> start
+    </button>
+    <div id="taskbar-items" class="taskbar-items"></div>
+    <div class="systray">
+      <span class="systray-icon" title="Głośność">🔊</span>
+      <span class="systray-icon" title="Sieć">📶</span>
+      <span class="systray-icon" title="Antywirus">🛡️</span>
+      <span id="clock" class="clock">08:00</span>
+    </div>
+  </div>
+</div>
+
+<!-- BSOD -->
+<div id="bsod" class="bsod hidden">
+  <div class="bsod-inner">
+    <p id="bsod-p1">A problem has been detected and Windows has been shut down to prevent damage to your computer.</p>
+    <p id="bsod-code">KSEF_SYSTEM_OVERLOAD</p>
+    <p id="bsod-p2">If this is the first time you've seen this Stop error screen, restart your computer.</p>
+    <p id="bsod-tech">Technical information:</p>
+    <p>*** STOP: 0x000000FA (0xC0000005, 0x80537EA8, 0x00000000, 0xF0000000)</p>
+    <p>*** ksef.sys - Address 80537EA8 base at 80400000</p>
+    <p id="bsod-reason"></p>
+    <p id="bsod-dump">Beginning dump of physical memory...</p>
+    <button id="bsod-restart" class="xp-button">Uruchom ponownie</button>
+  </div>
+</div>
+
+<!-- Vite entry — moduły ES w src/ -->
+</body>
+</html>
